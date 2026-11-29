@@ -55,7 +55,7 @@ const PARTICLE: Partial<Record<Reaction, Particle>> = {
 const PARTICLE_TEXT: Partial<Record<Reaction, string>> = { giggle: "hi", tickle: "ha", surprised: "!", annoyed: "!!", wake: "?!" };
 
 const NEUTRAL: Partial<Record<Param, number>> = {
-  headRot: 0, headX: 0, headY: 0, squint: 0, wide: 0, brow: 0, mouthOpen: 0, smile: 0.15, cheek: 0, squash: 0, belly: 0, ant: 0, lean: 0, blinkL: 0, blinkR: 0, wing: 0,
+  headRot: 0, headX: 0, headY: 0, turnX: 0, turnY: 0, squint: 0, wide: 0, brow: 0, mouthOpen: 0, smile: 0.15, cheek: 0, squash: 0, belly: 0, ant: 0, lean: 0, blinkL: 0, blinkR: 0, wing: 0,
 };
 
 /* ── sounds (synthesized, no files) ───────────────────────────────────────── */
@@ -168,6 +168,8 @@ function Stage({ onClose }: { onClose: () => void }) {
   const taps = useRef<number[]>([]);
   const lastActive = useRef(Date.now());
   const lastPointer = useRef(0);
+  const hasPointer = useRef(false);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
   const drag = useRef<{ x: number; y: number; dist: number; petted: boolean; dir: number } | null>(null);
   const sleepingRef = useRef(false);
   const alive = useRef(true);
@@ -220,6 +222,35 @@ function Stage({ onClose }: { onClose: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Eye contact: wherever the cursor or finger goes on the page, the eyes go there first and the head
+  // turns to follow — continuously, every frame, with soft spring lag like a real head.
+  useEffect(() => {
+    const onPtr = (e: PointerEvent) => {
+      pointer.current = { x: e.clientX, y: e.clientY };
+      lastPointer.current = Date.now();
+      if (e.pointerType === "mouse") hasPointer.current = true;
+    };
+    window.addEventListener("pointermove", onPtr, { passive: true });
+    window.addEventListener("pointerdown", onPtr, { passive: true });
+    let raf = 0;
+    const follow = () => {
+      raf = requestAnimationFrame(follow);
+      const el = artRef.current, r = R(), p = pointer.current;
+      if (!el || !r || !p || !ready || busy.current || sleepingRef.current) return;
+      if (!hasPointer.current && Date.now() - lastPointer.current > 4000) return; // touch: let it glance around
+      const b = el.getBoundingClientRect();
+      const fx = b.left + b.width * 0.47, fy = b.top + b.height * 0.36; // between the eyes
+      const dx = p.x - fx, dy = p.y - fy;
+      // soft saturation: near the face small moves matter, far away it simply looks that way
+      const sx = dx / (Math.abs(dx) + b.width * 0.55);
+      const sy = dy / (Math.abs(dy) + b.height * 0.45);
+      r.set({ lookX: sx * 1.15, lookY: sy * 1.1, turnX: sx * 0.95, turnY: sy * 0.85, headRot: sx * 7, headX: sx * 8, headY: sy * 5 });
+    };
+    raf = requestAnimationFrame(follow);
+    return () => { window.removeEventListener("pointermove", onPtr); window.removeEventListener("pointerdown", onPtr); cancelAnimationFrame(raf); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
   // Life: blinks, glances, curious tilts, yawning and falling asleep when left alone.
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>;
@@ -245,20 +276,21 @@ function Stage({ onClose }: { onClose: () => void }) {
         } else {
           if (idle < 12000) yawned = false;
           // a blink (sometimes a double blink)
-          if (Math.random() < 0.45) {
+          // a natural blink: eyelids ease shut, rest a moment, ease open (sometimes twice)
+          if (Math.random() < 0.6) {
             set({ blinkL: 1, blinkR: 1 });
-            await sleep(110);
+            await sleep(230);
             set({ blinkL: 0, blinkR: 0 });
-            if (Math.random() < 0.25) { await sleep(160); set({ blinkL: 1, blinkR: 1 }); await sleep(100); set({ blinkL: 0, blinkR: 0 }); }
+            if (Math.random() < 0.18) { await sleep(380); set({ blinkL: 1, blinkR: 1 }); await sleep(220); set({ blinkL: 0, blinkR: 0 }); }
           }
-          // glance around when nobody is moving the pointer
-          if (Date.now() - lastPointer.current > 2500) {
+          // glance around only when there's no cursor to follow (e.g. on a phone after a while)
+          if (!hasPointer.current && Date.now() - lastPointer.current > 4000) {
             const lx = (Math.random() * 2 - 1) * 0.8, ly = (Math.random() * 2 - 1) * 0.5;
-            set({ lookX: lx, lookY: ly, headRot: lx * 4 + (Math.random() < 0.2 ? (Math.random() < 0.5 ? -7 : 7) : 0), headX: lx * 5 });
+            set({ lookX: lx, lookY: ly, turnX: lx * 0.7, turnY: ly * 0.6, headRot: lx * 3 + (Math.random() < 0.2 ? (Math.random() < 0.5 ? -6 : 6) : 0), headX: lx * 4 });
           }
         }
       }
-      t = setTimeout(tick, 1400 + Math.random() * 1800);
+      t = setTimeout(tick, 2600 + Math.random() * 2600);
     };
     t = setTimeout(tick, 2500);
     return () => clearTimeout(t);
@@ -430,16 +462,6 @@ function Stage({ onClose }: { onClose: () => void }) {
   };
 
   const onMove = (e: RPointerEvent) => {
-    lastPointer.current = Date.now();
-    const el = artRef.current, r = R();
-    if (el && r && ready && !busy.current && !sleepingRef.current) {
-      // eye contact: eyes and head follow the finger / cursor
-      const b = el.getBoundingClientRect();
-      const ex = b.left + b.width * 0.45, ey = b.top + b.height * 0.38;
-      const lx = Math.max(-1, Math.min(1, (e.clientX - ex) / (b.width * 0.9)));
-      const ly = Math.max(-1, Math.min(1, (e.clientY - ey) / (b.height * 0.7)));
-      r.set({ lookX: lx, lookY: ly, headRot: lx * 6, headX: lx * 7, headY: ly * 4 });
-    }
     const d = drag.current;
     if (!d) return;
     d.dist += Math.hypot(e.clientX - d.x, e.clientY - d.y);

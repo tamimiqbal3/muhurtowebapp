@@ -14,14 +14,14 @@ const PAD = 140; // room around the art for squash, antennae and head turns
 
 export type Param =
   | "headRot" | "headX" | "headY" | "lookX" | "lookY" | "blinkL" | "blinkR" | "squint" | "wide" | "brow"
-  | "mouthOpen" | "smile" | "cheek" | "squash" | "belly" | "ant" | "wing" | "lean";
+  | "mouthOpen" | "smile" | "cheek" | "squash" | "belly" | "ant" | "wing" | "lean" | "turnX" | "turnY";
 
 /** [stiffness, damping] per control: low damping = bouncy, high = settles quickly. */
 const SPRING: Record<Param, [number, number]> = {
-  headRot: [130, 11], headX: [140, 14], headY: [160, 13], lookX: [380, 30], lookY: [380, 30],
-  blinkL: [1800, 80], blinkR: [1800, 80], squint: [320, 28], wide: [420, 22], brow: [260, 20],
+  headRot: [110, 16], headX: [120, 17], headY: [120, 17], lookX: [420, 36], lookY: [420, 36],
+  blinkL: [300, 34], blinkR: [300, 34], squint: [320, 28], wide: [420, 22], brow: [260, 20],
   mouthOpen: [520, 28], smile: [240, 22], cheek: [150, 18], squash: [420, 14], belly: [320, 20],
-  ant: [70, 3.2], wing: [60, 12], lean: [120, 12],
+  ant: [70, 3.2], wing: [60, 12], lean: [120, 12], turnX: [95, 17], turnY: [95, 17],
 };
 
 // Face landmarks in art pixels (measured on the character art).
@@ -33,6 +33,8 @@ const BROWS = [{ cx: 280, cy: 190, r: 50 }, { cx: 150, cy: 300, r: 45 }];
 const MOUTH = { cx: 330, cy: 410, rx: 40, ry: 20 };
 const CHEEKS = [{ cx: 413, cy: 383, r: 55 }, { cx: 190, cy: 430, r: 48 }];
 const NECK = { x: 320, y: 500 };
+/** The head as a sphere: turning it slides the face across the sphere (centre moves most, rim stays). */
+const HEAD = { cx: 335, cy: 285, r: 255 };
 const FEET = { x: 440, y: 840 };
 const BELLY = { cx: 275, cy: 675, r: 165 };
 const ANTENNAE = [
@@ -168,8 +170,18 @@ export class BeeRig {
         X = bx + rx * c - ry * s; Y = by + rx * s + ry * c;
       });
     }
+    // Head turn (yaw / pitch): the face glides over the round head toward where it looks.
+    if (P.turnX !== 0 || P.turnY !== 0) {
+      const d = Math.hypot(x - HEAD.cx, y - HEAD.cy) / HEAD.r;
+      if (d < 1) {
+        const dome = (1 - d * d) * (1 - smooth(440, 560, y)) * (wing ? smooth(110, 205, x) : 1);
+        X += P.turnX * 30 * dome;
+        Y += P.turnY * 20 * dome;
+      }
+    }
     // Head bone: everything above the neck turns and moves with the head.
-    const wh = wing ? 0 : 1 - smooth(440, 575, y);
+    // (the wing's inner edge rides along with the head so no gap opens between them)
+    const wh = (1 - smooth(440, 575, y)) * (wing ? smooth(110, 205, x) : 1);
     if (wh > 0) {
       const a = (P.headRot * Math.PI / 180) * wh;
       const c = Math.cos(a), s = Math.sin(a);
