@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { reloadOnce } from "@/lib/recover";
+import { clearCatalogCaches } from "@/lib/store/catalog";
 import { reportClientError } from "@/components/RecoveryBoundary";
 
 // Rendered outside the root layout (no providers), so it reads the language cookie directly.
@@ -12,6 +13,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
   useEffect(() => {
     console.error(error);
     reportClientError(error);
+    clearCatalogCaches();
     reloadOnce();
   }, [error]);
   return (

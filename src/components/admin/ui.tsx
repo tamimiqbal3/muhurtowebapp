@@ -32,9 +32,14 @@ function CloudBar() {
   const [local, setLocal] = useState<boolean>(false);
   useEffect(() => {
     if (c.mode !== "cloud") return;
-    const d = localEditsBeforeFirebase();
-    // Offer the one-time import only if this browser really has edits that differ from what is live.
-    setLocal(Boolean(d && d.updatedAt && JSON.stringify(d.services.map((x) => x.id)) + d.updatedAt !== JSON.stringify(getCatalogSnapshot().services.map((x) => x.id)) + getCatalogSnapshot().updatedAt));
+    try {
+      const d = localEditsBeforeFirebase();
+      const live = getCatalogSnapshot();
+      // Offer the one-time import only if this browser really has edits that differ from what is live.
+      setLocal(Boolean(d && d.updatedAt && JSON.stringify(d.services.map((x) => x.id)) + d.updatedAt !== JSON.stringify(live.services.map((x) => x.id)) + live.updatedAt));
+    } catch {
+      setLocal(false);
+    }
   }, [c.mode]);
   if (c.mode !== "cloud" || (!c.saving && !c.error && !local)) return null;
   return (

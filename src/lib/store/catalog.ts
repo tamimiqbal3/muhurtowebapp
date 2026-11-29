@@ -143,18 +143,61 @@ function refreshMedia(raw: Partial<CatalogData> & { mediaVersion?: number }) {
   };
 }
 
-function hydrate(raw: Partial<CatalogData> | null): CatalogData {
-  if (!raw) return SEED;
-  const stored = refreshMedia(raw);
-  return {
-    categories: Array.isArray(stored.categories) ? stored.categories : SEED.categories,
-    services: Array.isArray(stored.services) ? stored.services : SEED.services,
-    vendors: Array.isArray(stored.vendors) ? stored.vendors : SEED.vendors,
-    locations: Array.isArray(stored.locations) ? stored.locations : SEED.locations,
-    reviews: Array.isArray(stored.reviews) ? stored.reviews : SEED.reviews,
-    settings: normalizeSettings(stored.settings ?? {}),
-    updatedAt: stored.updatedAt ?? null,
+/** Keeps only well-formed entries: saved copies from older versions (or gaps in stored lists) can hold
+ * nulls or items missing fields, and one bad entry must never break a page. */
+const isObj = (x: unknown): x is Record<string, unknown> => Boolean(x) && typeof x === "object" && !Array.isArray(x);
+const list = (v: unknown): unknown[] | null => (Array.isArray(v) ? v : isObj(v) ? Object.values(v) : null);
+function clean(raw: Partial<CatalogData>): Partial<CatalogData> {
+  const pick = <T,>(v: unknown, ok: (x: Record<string, unknown>) => boolean): T[] | undefined => {
+    const l = list(v);
+    return l ? (l.filter((x) => isObj(x) && ok(x)) as T[]) : undefined;
   };
+  const str = (x: unknown) => typeof x === "string" && x.length > 0;
+  const categories = pick<Category>(raw.categories, (c) => str(c.slug) && str(c.name))?.map((c) => ({
+    ...c,
+    subcategories: (list(c.subcategories) ?? []).filter((x): x is Category["subcategories"][number] => isObj(x) && str(x.slug)),
+  }));
+  const services = pick<Service>(raw.services, (x) => str(x.id) && str(x.name) && str(x.categorySlug))?.map((x) => ({
+    ...x,
+    images: (list(x.images) ?? []).filter((i): i is Service["images"][number] => isObj(i) && str(i.src)),
+  }));
+  return {
+    ...raw,
+    categories,
+    services,
+    vendors: pick<Vendor>(raw.vendors, (x) => str(x.id) && str(x.name)),
+    locations: pick<Location>(raw.locations, (x) => str(x.id) && str(x.name)),
+    reviews: pick<Review>(raw.reviews, (x) => str(x.id)),
+  };
+}
+
+function hydrate(raw: Partial<CatalogData> | null): CatalogData {
+  if (!raw || typeof raw !== "object") return SEED;
+  try {
+    const stored = refreshMedia(clean(raw) as Partial<CatalogData> & { mediaVersion?: number });
+    const use = <T,>(v: T[] | undefined, seed: T[]) => (Array.isArray(v) && v.length ? v : seed);
+    return {
+      categories: use(stored.categories, SEED.categories),
+      services: Array.isArray(stored.services) ? stored.services : SEED.services,
+      vendors: Array.isArray(stored.vendors) ? stored.vendors : SEED.vendors,
+      locations: use(stored.locations, SEED.locations),
+      reviews: Array.isArray(stored.reviews) ? stored.reviews : SEED.reviews,
+      settings: normalizeSettings(stored.settings ?? {}),
+      updatedAt: typeof stored.updatedAt === "string" ? stored.updatedAt : null,
+    };
+  } catch (e) {
+    console.warn("[catalog] saved copy could not be read, using the built-in catalogue", e);
+    return SEED;
+  }
+}
+
+/** Removes every catalogue copy kept in this browser (used to self-heal after a failed page load). */
+export function clearCatalogCaches() {
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith("muhurto.catalog")) localStorage.removeItem(k);
+  } catch {
+    /* ignore */
+  }
 }
 
 function ensureLoaded() {
@@ -310,8 +353,14 @@ export function resetCatalog() {
 
 /** This browser's catalogue from before Firebase was connected (if any), for a one-time import. */
 export function localEditsBeforeFirebase(): CatalogData | null {
-  const d = localRepository.load();
-  return d && Array.isArray(d.services) ? hydrate(d) : null;
+  try {
+    const d = localRepository.load();
+    if (!d || !Array.isArray(d.services) || !d.services.length) return null;
+    const h = hydrate(d);
+    return h === SEED ? null : h;
+  } catch {
+    return null;
+  }
 }
 
 /** Copies this browser's pre-Firebase catalogue into Firebase. */

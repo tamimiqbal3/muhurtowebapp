@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { useT } from "@/components/i18n/LanguageProvider";
 import { reloadOnce } from "@/lib/recover";
+import { clearCatalogCaches } from "@/lib/store/catalog";
 import { reportClientError } from "@/components/RecoveryBoundary";
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -11,6 +12,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
   useEffect(() => {
     console.error(error);
     reportClientError(error);
+    clearCatalogCaches();
     // Most failures (a tab left open across an update, a dropped connection) are cured by loading again.
     reloadOnce();
   }, [error]);
