@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useAnimationControls } from "motion/react";
 import { Heart, MessageCircle, Music2, Sparkles, Star, Volume2, VolumeX, X } from "lucide-react";
 import { useLang } from "../i18n/LanguageProvider";
 import { openShubho } from "../planner/ChatWidget";
-import { ART_H, ART_W, BeeRig, type Param } from "./beeRig";
+import { ART_H, ART_W, BeeRig, EYES, type Param } from "./beeRig";
 
 /*
  * Mehu Bee — the living mascot. The character art is a deformable mesh (see beeRig.ts): its eyes really
@@ -233,18 +233,38 @@ function Stage({ onClose }: { onClose: () => void }) {
     window.addEventListener("pointermove", onPtr, { passive: true });
     window.addEventListener("pointerdown", onPtr, { passive: true });
     let raf = 0;
+    const GAZE_OFF: Partial<Record<Param, number>> = { neckRot: 0, neckX: 0, neckY: 0, eyeLX: 0, eyeLY: 0, eyeRX: 0, eyeRY: 0 };
+    let tracking = false;
+    const release = (r: BeeRig) => { if (tracking) { tracking = false; r.set(GAZE_OFF); } };
+    /** How far an eye/head at (ox, oy) on screen turns toward the cursor: direction is exact; the amount is
+     *  the sine of the real viewing angle, as if the cursor sat on a plane `depth` px in front of the face. */
+    const aim = (ox: number, oy: number, px: number, py: number, depth: number) => {
+      const dx = px - ox, dy = py - oy, d = Math.hypot(dx, dy);
+      if (d < 0.5) return { x: 0, y: 0 };
+      const amt = d / Math.hypot(d, depth);
+      return { x: (dx / d) * amt, y: (dy / d) * amt };
+    };
     const follow = () => {
       raf = requestAnimationFrame(follow);
       const el = artRef.current, r = R(), p = pointer.current;
-      if (!el || !r || !p || !ready || busy.current || sleepingRef.current) return;
-      if (!hasPointer.current && Date.now() - lastPointer.current > 4000) return; // touch: let it glance around
+      if (!el || !r) return;
+      if (!p || !ready || busy.current || sleepingRef.current) { release(r); return; }
+      if (!hasPointer.current && Date.now() - lastPointer.current > 4000) { release(r); return; } // touch: let it glance around
       const b = el.getBoundingClientRect();
-      const fx = b.left + b.width * 0.47, fy = b.top + b.height * 0.36; // between the eyes
-      const dx = p.x - fx, dy = p.y - fy;
-      // soft saturation: near the face small moves matter, far away it simply looks that way
-      const sx = dx / (Math.abs(dx) + b.width * 0.55);
-      const sy = dy / (Math.abs(dy) + b.height * 0.45);
-      r.set({ lookX: sx * 1.15, lookY: sy * 1.1, turnX: sx * 0.95, turnY: sy * 0.85, headRot: sx * 7, headX: sx * 8, headY: sy * 5 });
+      const sx = b.width / ART_W, sy = b.height / ART_H;
+      const scr = (x: number, y: number) => [b.left + x * sx, b.top + y * sy] as const;
+      // Each eye aims from where it actually sits on screen, so both pupils converge on the cursor.
+      const [rX, rY] = scr(EYES[0].cx, EYES[0].cy), [lX, lY] = scr(EYES[1].cx, EYES[1].cy);
+      const eR = aim(rX, rY, p.x, p.y, b.width * 0.3), eL = aim(lX, lY, p.x, p.y, b.width * 0.3);
+      // The head turns from the point between the eyes, a little less far than the eyes (like a person).
+      const h = aim((rX + lX) / 2, (rY + lY) / 2, p.x, p.y, b.width * 0.5);
+      tracking = true;
+      r.set({
+        lookX: 0, lookY: 0,
+        eyeRX: eR.x * 1.2, eyeRY: eR.y * 1.15, eyeLX: eL.x * 1.2, eyeLY: eL.y * 1.15,
+        turnX: h.x * 1.05, turnY: h.y * 0.95, headRot: 0, headX: 0, headY: 0,
+        neckRot: h.x * 6 - h.y * 1.5, neckX: h.x * 9, neckY: h.y * 7,
+      });
     };
     raf = requestAnimationFrame(follow);
     return () => { window.removeEventListener("pointermove", onPtr); window.removeEventListener("pointerdown", onPtr); cancelAnimationFrame(raf); };

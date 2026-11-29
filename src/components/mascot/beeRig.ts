@@ -14,18 +14,23 @@ const PAD = 140; // room around the art for squash, antennae and head turns
 
 export type Param =
   | "headRot" | "headX" | "headY" | "lookX" | "lookY" | "blinkL" | "blinkR" | "squint" | "wide" | "brow"
-  | "mouthOpen" | "smile" | "cheek" | "squash" | "belly" | "ant" | "wing" | "lean" | "turnX" | "turnY";
+  | "mouthOpen" | "smile" | "cheek" | "squash" | "belly" | "ant" | "wing" | "lean" | "turnX" | "turnY"
+  // gaze tracking: the neck's own turn and each eye's own aim (added on top of the reaction controls)
+  | "neckRot" | "neckX" | "neckY" | "eyeLX" | "eyeLY" | "eyeRX" | "eyeRY";
 
 /** [stiffness, damping] per control: low damping = bouncy, high = settles quickly. */
 const SPRING: Record<Param, [number, number]> = {
   headRot: [110, 16], headX: [120, 17], headY: [120, 17], lookX: [420, 36], lookY: [420, 36],
   blinkL: [300, 34], blinkR: [300, 34], squint: [320, 28], wide: [420, 22], brow: [260, 20],
   mouthOpen: [520, 28], smile: [240, 22], cheek: [150, 18], squash: [420, 14], belly: [320, 20],
-  ant: [70, 3.2], wing: [60, 12], lean: [120, 12], turnX: [95, 17], turnY: [95, 17],
+  ant: [70, 3.2], wing: [60, 12], lean: [120, 12], turnX: [210, 29], turnY: [210, 29],
+  // critically damped: they arrive exactly where they aim, with no overshoot or wobble
+  neckRot: [190, 27.5], neckX: [190, 27.5], neckY: [190, 27.5],
+  eyeLX: [600, 49], eyeLY: [600, 49], eyeRX: [600, 49], eyeRY: [600, 49],
 };
 
 // Face landmarks in art pixels (measured on the character art).
-const EYES = [
+export const EYES = [
   { cx: 363, cy: 278, rx: 41, ry: 46, tilt: -18, key: "blinkR" as const }, // upper eye (viewer's right)
   { cx: 219, cy: 390, rx: 45, ry: 39, tilt: -24, key: "blinkL" as const }, // lower eye (viewer's left)
 ];
@@ -134,8 +139,10 @@ export class BeeRig {
         X = X + (e.cx + (x - e.cx) * wide - x) * w;
         Y = Y + (e.cy + (y - e.cy) * wide - y) * w * (1 - close);
         const inner = 1 - smooth(0.25, 0.8, d);
-        X += P.lookX * e.rx * 0.32 * inner;
-        Y += P.lookY * e.ry * 0.26 * inner * (1 - close);
+        const ax = P.lookX + (e.key === "blinkR" ? P.eyeRX : P.eyeLX);
+        const ay = P.lookY + (e.key === "blinkR" ? P.eyeRY : P.eyeLY);
+        X += ax * e.rx * 0.34 * inner;
+        Y += ay * e.ry * 0.3 * inner * (1 - close);
       }
       for (const b of BROWS) {
         const d = Math.hypot(x - b.cx, y - b.cy) / b.r;
@@ -183,11 +190,11 @@ export class BeeRig {
     // (the wing's inner edge rides along with the head so no gap opens between them)
     const wh = (1 - smooth(440, 575, y)) * (wing ? smooth(110, 205, x) : 1);
     if (wh > 0) {
-      const a = (P.headRot * Math.PI / 180) * wh;
+      const a = ((P.headRot + P.neckRot) * Math.PI / 180) * wh;
       const c = Math.cos(a), s = Math.sin(a);
       const rx = X - NECK.x, ry = Y - NECK.y;
-      X = NECK.x + rx * c - ry * s + P.headX * wh;
-      Y = NECK.y + rx * s + ry * c + P.headY * wh;
+      X = NECK.x + rx * c - ry * s + (P.headX + P.neckX) * wh;
+      Y = NECK.y + rx * s + ry * c + (P.headY + P.neckY) * wh;
     }
     // Belly: breathing and tickle-crunch.
     {
