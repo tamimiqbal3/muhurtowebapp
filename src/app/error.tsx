@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { useT } from "@/components/i18n/LanguageProvider";
-import { reloadOnce } from "@/lib/recover";
+import { isStaleVersionError, reloadOnce } from "@/lib/recover";
 import { clearCatalogCaches } from "@/lib/store/catalog";
 import { reportClientError } from "@/components/RecoveryBoundary";
 
@@ -13,8 +13,8 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
     console.error(error);
     reportClientError(error);
     clearCatalogCaches();
-    // Most failures (a tab left open across an update, a dropped connection) are cured by loading again.
-    reloadOnce();
+    // Only a tab left open across an update is cured by loading again; never reload for anything else.
+    if (isStaleVersionError(error)) reloadOnce();
   }, [error]);
   return (
     <div className="container-x flex min-h-[70vh] flex-col items-center justify-center py-32 text-center">

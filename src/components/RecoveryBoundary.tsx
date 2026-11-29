@@ -1,7 +1,7 @@
 "use client";
 
 import { Component, type ReactNode } from "react";
-import { reloadOnce } from "@/lib/recover";
+import { isStaleVersionError, reloadOnce } from "@/lib/recover";
 import { clearCatalogCaches } from "@/lib/store/catalog";
 
 /** Sends the technical details to the server log only (Vercel → Logs), never to the screen. */
@@ -39,7 +39,7 @@ export class RecoveryBoundary extends Component<{ children: ReactNode }, { faile
     reportClientError(error);
     // A saved copy from an older version can break a page: drop it, then load fresh from the server.
     clearCatalogCaches();
-    reloadOnce();
+    if (isStaleVersionError(error)) reloadOnce();
   }
   render() {
     if (!this.state.failed) return this.props.children;

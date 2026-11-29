@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { reloadOnce } from "@/lib/recover";
+import { isStaleVersionError, reloadOnce } from "@/lib/recover";
 import { clearCatalogCaches } from "@/lib/store/catalog";
 import { reportClientError } from "@/components/RecoveryBoundary";
 
@@ -14,7 +14,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
     console.error(error);
     reportClientError(error);
     clearCatalogCaches();
-    reloadOnce();
+    if (isStaleVersionError(error)) reloadOnce();
   }, [error]);
   return (
     <html lang={bn ? "bn" : "en"}>

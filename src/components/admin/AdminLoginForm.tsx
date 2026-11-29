@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Lock } from "lucide-react";
 import { LogoMark, Wordmark } from "@/components/layout/Logo";
 
 /** Admin panel sign-in (shown at /login). After signing in the admin returns to the exact admin page they asked for. */
 export function AdminLoginForm() {
   const sp = useSearchParams();
+  const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -22,8 +23,9 @@ export function AdminLoginForm() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "The username or password is incorrect.");
       const next = sp.get("next") ?? "";
-      // Full page load so the admin panel starts fresh with the new session.
-      window.location.assign(/^\/admin(\/[\w-]+)*$/.test(next) ? next : "/admin");
+      // Same in-app navigation the admin sign-in always used (no full page reload).
+      router.replace(/^\/admin(\/[\w-]+)*$/.test(next) ? next : "/admin");
+      router.refresh();
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
