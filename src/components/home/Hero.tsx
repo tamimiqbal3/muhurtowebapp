@@ -7,6 +7,7 @@ import { SafeImage } from "../ui/SafeImage";
 import { ButtonLink } from "../ui/Button";
 import { CategorySearch } from "./CategorySearch";
 import { HeroFilm } from "./HeroFilm";
+import { EventWindows } from "./EventWindows";
 import { Drift, FadeUp, Stagger, StaggerItem } from "../motion/InView";
 import { localizeCategory } from "@/data/i18n-data";
 import { useLang } from "../i18n/LanguageProvider";
@@ -78,6 +79,9 @@ export function Hero() {
           })}
         </Stagger>
       </div>
+
+      {/* Each occasion, section by section: decor, seating, lighting, photography, booths, sound, food… */}
+      <EventWindows />
     </section>
   );
 }

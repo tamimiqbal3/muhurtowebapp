@@ -222,6 +222,8 @@ export const BN: Record<string, string> = {
   "Juices & Drinks": "জুস ও পানীয়",
   "One price for your whole event.": "পুরো ইভেন্টের জন্য একটি দাম।",
   "per event": "প্রতি ইভেন্ট",
+  "{n} sections": "{n}টি বিভাগ",
+  "Explore {cat}": "{cat} দেখুন",
   "Pay Now · {amount}": "এখনই পে করুন · {amount}",
   "Paying with": "পেমেন্ট মাধ্যম",
   "Could not confirm the order.": "অর্ডার নিশ্চিত করা যায়নি।",
