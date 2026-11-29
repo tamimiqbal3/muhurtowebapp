@@ -39,7 +39,7 @@ const MOUTH = { cx: 330, cy: 410, rx: 40, ry: 20 };
 const CHEEKS = [{ cx: 413, cy: 383, r: 55 }, { cx: 190, cy: 430, r: 48 }];
 const NECK = { x: 320, y: 500 };
 /** The head as a sphere: turning it slides the face across the sphere (centre moves most, rim stays). */
-const HEAD = { cx: 335, cy: 285, r: 255 };
+const HEAD = { cx: 330, cy: 300, rx: 240, ry: 235 };
 const FEET = { x: 440, y: 840 };
 const BELLY = { cx: 275, cy: 675, r: 165 };
 const ANTENNAE = [
@@ -179,16 +179,20 @@ export class BeeRig {
     }
     // Head turn (yaw / pitch): the face glides over the round head toward where it looks.
     if (P.turnX !== 0 || P.turnY !== 0) {
-      const d = Math.hypot(x - HEAD.cx, y - HEAD.cy) / HEAD.r;
+      // The whole face (both eyes, nose, mouth) moves together as one rigid piece, and only the fur near the
+      // head's outline compresses/stretches — so it reads as a turn, never as the face warping or the head
+      // spinning. The squeeze is gentle enough that the mesh can never fold over itself.
+      const d = Math.hypot((x - HEAD.cx) / HEAD.rx, (y - HEAD.cy) / HEAD.ry);
       if (d < 1) {
-        const dome = (1 - d * d) * (1 - smooth(440, 560, y)) * (wing ? smooth(110, 205, x) : 1);
-        X += P.turnX * 30 * dome;
-        Y += P.turnY * 20 * dome;
+        const dome = (1 - smooth(0.6, 1, d)) * (1 - smooth(450, 570, y)) * (wing ? smooth(110, 205, x) : 1);
+        const tx = Math.max(-1.1, Math.min(1.1, P.turnX)), ty = Math.max(-1.1, Math.min(1.1, P.turnY));
+        X += tx * 44 * dome;
+        Y += ty * 26 * dome;
       }
     }
     // Head bone: everything above the neck turns and moves with the head.
     // (the wing's inner edge rides along with the head so no gap opens between them)
-    const wh = (1 - smooth(440, 575, y)) * (wing ? smooth(110, 205, x) : 1);
+    const wh = (1 - smooth(440, 575, y)) * (wing ? 0.65 + 0.35 * smooth(110, 205, x) : 1);
     if (wh > 0) {
       const a = ((P.headRot + P.neckRot) * Math.PI / 180) * wh;
       const c = Math.cos(a), s = Math.sin(a);

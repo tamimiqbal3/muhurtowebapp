@@ -228,6 +228,7 @@ function Stage({ onClose }: { onClose: () => void }) {
     const onPtr = (e: PointerEvent) => {
       pointer.current = { x: e.clientX, y: e.clientY };
       lastPointer.current = Date.now();
+      lastActive.current = Date.now(); // someone is moving around — stay awake and keep watching
       if (e.pointerType === "mouse") hasPointer.current = true;
     };
     window.addEventListener("pointermove", onPtr, { passive: true });
@@ -257,13 +258,15 @@ function Stage({ onClose }: { onClose: () => void }) {
       const [rX, rY] = scr(EYES[0].cx, EYES[0].cy), [lX, lY] = scr(EYES[1].cx, EYES[1].cy);
       const eR = aim(rX, rY, p.x, p.y, b.width * 0.3), eL = aim(lX, lY, p.x, p.y, b.width * 0.3);
       // The head turns from the point between the eyes, a little less far than the eyes (like a person).
-      const h = aim((rX + lX) / 2, (rY + lY) / 2, p.x, p.y, b.width * 0.5);
+      const h = aim((rX + lX) / 2, (rY + lY) / 2, p.x, p.y, b.width * 0.55);
       tracking = true;
       r.set({
         lookX: 0, lookY: 0,
         eyeRX: eR.x * 1.2, eyeRY: eR.y * 1.15, eyeLX: eL.x * 1.2, eyeLY: eL.y * 1.15,
         turnX: h.x * 1.05, turnY: h.y * 0.95, headRot: 0, headX: 0, headY: 0,
-        neckRot: h.x * 6 - h.y * 1.5, neckX: h.x * 9, neckY: h.y * 7,
+        // the neck turns the head toward the cursor's side with only a slight lean — never a roll that
+        // would make it spin when the cursor circles around
+        neckRot: h.x * 2.5, neckX: h.x * 5, neckY: h.y * 4,
       });
     };
     raf = requestAnimationFrame(follow);
