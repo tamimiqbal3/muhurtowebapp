@@ -220,6 +220,8 @@ export interface PaymentRecord {
   paidAt?: string;
   /** Issued when the payment is confirmed, e.g. INV-2026-00001. */
   invoiceNo?: string;
+  /** When the invoice was issued (with the order, before approval). */
+  invoiceIssuedAt?: string;
   /** Support person shown on the invoice (picked at random from the support team). */
   support?: { name: string; email: string; phone: string };
   customerName?: string;

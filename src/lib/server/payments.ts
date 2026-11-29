@@ -32,6 +32,26 @@ export function sslcommerzConfig() {
   };
 }
 
+type Tx = import("@/lib/firebase/rtdb-store").Transaction;
+
+/** Next invoice number (INV-YEAR-00001), reserved inside the caller's transaction. */
+async function nextInvoiceNo(db: ReturnType<typeof adminDb>, tx: Tx): Promise<string> {
+  const counterRef = db.collection("counters").doc("invoices");
+  const counter = await tx.get(counterRef);
+  const year = new Date().getFullYear();
+  const c = counter.data() as { year?: number; next?: number } | undefined;
+  const seq = c?.year === year ? (c.next ?? 1) : 1;
+  tx.set(counterRef, { year, next: seq + 1 });
+  return `INV-${year}-${String(seq).padStart(5, "0")}`;
+}
+
+/** A support contact picked at random from Admin → Support team, printed on the invoice. */
+function randomSupport(settings: Awaited<ReturnType<typeof readSettings>>) {
+  const team = settings.supportTeam;
+  const s = team[Math.floor(Math.random() * team.length)] ?? { name: "MUHURTO Support", email: settings.contact.email, phone: settings.contact.phone };
+  return { name: s.name, email: s.email, phone: s.phone };
+}
+
 /**
  * Pay Now: the customer picks bKash, Nagad, a card or a bank and presses Pay Now. No gateway page opens.
  * The order is confirmed straight away, the payment is logged in Admin → Payments with the chosen method
@@ -45,12 +65,15 @@ export async function placeOrder(bookingId: string, user: SessionUser, methodId:
   if (!settings.payments.enabled.includes(method.id)) throw new ApiError(400, "This payment method is not available right now.");
   const db = adminDb();
   const bRef = db.collection(COL.bookings).doc(bookingId);
+  const support = randomSupport(settings);
   const { booking, payment } = await db.runTransaction(async (tx) => {
     const bSnap = await tx.get(bRef);
     if (!bSnap.exists) throw new ApiError(404, "Booking not found.");
     const booking = bSnap.data() as Booking;
     if (booking.customerId !== user.uid) throw new ApiError(404, "Booking not found.");
     if (booking.status !== "pending_payment") throw new ApiError(409, "This order is already confirmed.");
+    // The invoice is issued right away with the order — it never waits for the order to be approved.
+    const invoiceNo = await nextInvoiceNo(db, tx);
     const now = new Date().toISOString();
     const pRef = db.collection(COL.payments).doc();
     const payment: PaymentRecord = {
@@ -67,6 +90,9 @@ export async function placeOrder(bookingId: string, user: SessionUser, methodId:
       customerName: booking.contact?.name ?? "",
       customerPhone: booking.contact?.phone ?? "",
       customerEmail: booking.contact?.email ?? "",
+      invoiceNo,
+      invoiceIssuedAt: now,
+      support,
       createdAt: now,
       updatedAt: now,
     };
@@ -75,7 +101,7 @@ export async function placeOrder(bookingId: string, user: SessionUser, methodId:
     tx.update(bRef, { status: "confirmed", paymentStatus: "unpaid", monitoring: confirmed.monitoring, updatedAt: now });
     createPendingAssignment(tx, confirmed);
     writeEventUpdate(db, { bookingId, authorId: "system", authorName: "MUHURTO", type: "system", visibility: "customer", message: `Order confirmed. Payment method: ${method.name}. Our team will contact you.` }, tx);
-    writeNotification(db, { userId: booking.customerId, title: "Order confirmed", body: `Booking ${booking.code} is confirmed. Our team will contact you.`, link: `/booking/${bookingId}` }, tx);
+    writeNotification(db, { userId: booking.customerId, title: "Invoice issued", body: `Invoice ${invoiceNo} for booking ${booking.code} is ready. Our team will contact you.`, link: `/invoice/${bookingId}` }, tx);
     writeNotification(db, { userId: "admins", title: "New order", body: `${booking.code} · ${method.name} · contact the customer to collect payment.`, link: "/admin/payment" }, tx);
     return { booking, payment };
   });
@@ -88,28 +114,41 @@ export async function markPaymentReceived(paymentId: string, reference = ""): Pr
   const db = adminDb();
   const pRef = db.collection(COL.payments).doc(paymentId);
   const settings = await readSettings();
-  const team = settings.supportTeam;
-  const support = team[Math.floor(Math.random() * team.length)] ?? { name: "MUHURTO Support", email: settings.contact.email, phone: settings.contact.phone };
   await db.runTransaction(async (tx) => {
-    const counterRef = db.collection("counters").doc("invoices");
-    const [pSnap, counter] = await Promise.all([tx.get(pRef), tx.get(counterRef)]);
+    const pSnap = await tx.get(pRef);
     if (!pSnap.exists) throw new ApiError(404, "Payment not found.");
     const p = pSnap.data() as PaymentRecord;
     if (p.status === "paid") return;
     if (p.status !== "awaiting_collection") throw new ApiError(409, "This payment cannot be marked as received.");
     const bRef = db.collection(COL.bookings).doc(p.bookingId);
     const bSnap = await tx.get(bRef);
+    const invoiceNo = p.invoiceNo || (await nextInvoiceNo(db, tx));
     const now = new Date().toISOString();
-    const year = new Date(now).getFullYear();
-    const c = counter.data() as { year?: number; next?: number } | undefined;
-    const seq = c?.year === year ? (c.next ?? 1) : 1;
-    tx.set(counterRef, { year, next: seq + 1 });
-    const invoiceNo = `INV-${year}-${String(seq).padStart(5, "0")}`;
-    tx.update(pRef, { status: "paid", paidAt: now, invoiceNo, bankTranId: reference.slice(0, 80) || null, support: { name: support.name, email: support.email, phone: support.phone }, updatedAt: now });
+    tx.update(pRef, { status: "paid", paidAt: now, invoiceNo, invoiceIssuedAt: p.invoiceIssuedAt ?? now, bankTranId: reference.slice(0, 80) || null, support: p.support ?? randomSupport(settings), updatedAt: now });
     if (bSnap.exists) {
       tx.update(bRef, { paymentStatus: "paid", paidAt: now, updatedAt: now });
       writeNotification(db, { userId: p.customerId, title: "Payment received", body: `Thank you. Payment for ${p.bookingCode} has been received.`, link: `/invoice/${p.bookingId}` }, tx);
     }
+  });
+}
+
+/** The invoice for a booking: issued with the order. Older orders placed before this rule get one now. */
+export async function invoicePaymentFor(bookingId: string): Promise<PaymentRecord | null> {
+  const db = adminDb();
+  const snap = await db.collection(COL.payments).where("bookingId", "==", bookingId).get();
+  const all = snap.docs.map((d) => ({ ...(d.data() as PaymentRecord), id: d.id }));
+  const pick = all.find((p) => p.status === "paid") ?? all.find((p) => p.status === "awaiting_collection");
+  if (!pick) return null;
+  if (pick.invoiceNo && pick.support) return pick;
+  const settings = await readSettings();
+  const pRef = db.collection(COL.payments).doc(pick.id);
+  return db.runTransaction(async (tx) => {
+    const cur = (await tx.get(pRef)).data() as PaymentRecord;
+    if (cur.invoiceNo && cur.support) return { ...cur, id: pick.id };
+    const invoiceNo = cur.invoiceNo || (await nextInvoiceNo(db, tx));
+    const patch = { invoiceNo, invoiceIssuedAt: cur.invoiceIssuedAt ?? cur.createdAt, support: cur.support ?? randomSupport(settings) };
+    tx.update(pRef, patch);
+    return { ...cur, ...patch, id: pick.id };
   });
 }
 

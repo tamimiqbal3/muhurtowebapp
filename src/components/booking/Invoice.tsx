@@ -13,7 +13,7 @@ import { useLang } from "../i18n/LanguageProvider";
 import { localizeCategory } from "@/data/i18n-data";
 import { TAGLINE, Wordmark } from "../layout/Logo";
 
-/** Formal invoice issued after a confirmed payment. Printable / savable as PDF from the browser. */
+/** Formal invoice, issued as soon as the customer pays (Pay Now) — pending or approved. Printable / savable as PDF from the browser. */
 export function Invoice({ bookingId }: { bookingId: string }) {
   const { t, lang } = useLang();
   const data = useCatalog();
@@ -43,7 +43,7 @@ export function Invoice({ bookingId }: { bookingId: string }) {
       <div className="grid min-h-dvh place-items-center p-6 text-center">
         <div>
           <h1 className="text-3xl">{t("Invoice not available")}</h1>
-          <p className="mt-2 text-ink-soft">{t("An invoice is issued once the payment for a booking is confirmed.")}</p>
+          <p className="mt-2 text-ink-soft">{t("An invoice is issued as soon as you pay for a booking.")}</p>
           <Link href="/my-bookings" className="mt-6 inline-block font-semibold text-brand">{t("My bookings")}</Link>
         </div>
       </div>
@@ -51,6 +51,8 @@ export function Invoice({ bookingId }: { bookingId: string }) {
   }
   const cat = findCategory(data, booking.event.categorySlug);
   const method = getPaymentMethod(payment.method);
+  const paid = payment.status === "paid";
+  const issued = payment.issuedAt || payment.paidAt;
   const { contact } = data.settings;
 
   return (
@@ -74,7 +76,7 @@ export function Invoice({ bookingId }: { bookingId: string }) {
             <div className="sm:text-right">
               <p className="text-xs font-semibold tracking-[0.25em] uppercase text-paper/80">{t("Invoice")}</p>
               <p className="mt-1 text-xl font-semibold">{payment.invoiceNo}</p>
-              <p className="text-sm text-paper/85">{formatDate(payment.paidAt, undefined, lang)}</p>
+              <p className="text-sm text-paper/85">{formatDate(issued, undefined, lang)}</p>
             </div>
           </div>
         </header>
@@ -96,7 +98,8 @@ export function Invoice({ bookingId }: { bookingId: string }) {
             <div>
               <p className="text-xs font-semibold tracking-wide text-muted uppercase">{t("Booking")}</p>
               <p className="mt-2 font-semibold">{booking.code}</p>
-              <p className="inline-flex rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-semibold text-success">{t("Paid")}</p>
+              <p className="text-xs text-ink-soft">{booking.status === "pending_payment" ? t("Pending confirmation") : t("Confirmed")}</p>
+              <p className={paid ? "mt-1 inline-flex rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-semibold text-success" : "mt-1 inline-flex rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-semibold text-ink"}>{paid ? t("Paid") : t("Payment submitted")}</p>
             </div>
           </div>
 
@@ -107,8 +110,8 @@ export function Invoice({ bookingId }: { bookingId: string }) {
                 {booking.lines.map((l) => (
                   <tr key={l.serviceId}>
                     <td className="py-3 pr-3"><p className="font-medium">{l.serviceName}</p>{l.optionLabels.length > 0 && <p className="text-xs text-muted">{l.optionLabels.join(", ")}</p>}</td>
-                    <td className="py-3 pr-3">{l.quantity}</td>
-                    <td className="py-3 pr-3 text-right whitespace-nowrap">{formatBDT(l.unitPrice)}{l.unit === "per50" ? <span className="block text-xs text-muted">× {blocksOf50(l.quantity)} · {t("per 50 guests")}</span> : l.unit === "guest" ? <span className="block text-xs text-muted">{t("per person")}</span> : null}</td>
+                    <td className="py-3 pr-3">{l.unit === "event" ? "—" : l.quantity}</td>
+                    <td className="py-3 pr-3 text-right whitespace-nowrap">{formatBDT(l.unitPrice)}{l.unit === "per50" ? <span className="block text-xs text-muted">× {blocksOf50(l.quantity)} · {t("per 50 guests")}</span> : l.unit === "guest" ? <span className="block text-xs text-muted">{t("per person")}</span> : l.unit === "event" ? <span className="block text-xs text-muted">{t("per event")}</span> : null}</td>
                     <td className="py-3 text-right font-medium whitespace-nowrap">{formatBDT(l.lineTotal)}</td>
                   </tr>
                 ))}
@@ -120,7 +123,7 @@ export function Invoice({ bookingId }: { bookingId: string }) {
             <dl className="w-full max-w-xs space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-ink-soft">{t("Subtotal")}</dt><dd>{formatBDT(booking.pricing.subtotal)}</dd></div>
               <div className="flex justify-between"><dt className="text-ink-soft">{t("Platform fee (2%)")}</dt><dd>{formatBDT(booking.pricing.platformFee)}</dd></div>
-              <div className="flex justify-between border-t-2 border-ink pt-2 text-base font-semibold"><dt>{t("Total paid")}</dt><dd>{formatBDT(payment.amount)}</dd></div>
+              <div className="flex justify-between border-t-2 border-ink pt-2 text-base font-semibold"><dt>{paid ? t("Total paid") : t("Total")}</dt><dd>{formatBDT(payment.amount)}</dd></div>
             </dl>
           </div>
 
@@ -131,7 +134,7 @@ export function Invoice({ bookingId }: { bookingId: string }) {
                 <div><dt className="inline text-ink-soft">{t("Method")}: </dt><dd className="inline font-medium">{method ? (lang === "bn" ? method.nameBn : method.name) : payment.cardType || "SSLCOMMERZ"}{payment.cardType && method && ` (${payment.cardType})`}</dd></div>
                 <div><dt className="inline text-ink-soft">{t("Transaction ID")}: </dt><dd className="inline font-mono text-xs break-all">{payment.id}</dd></div>
                 {payment.bankTranId && <div><dt className="inline text-ink-soft">{t("Bank reference")}: </dt><dd className="inline font-mono text-xs break-all">{payment.bankTranId}</dd></div>}
-                <div><dt className="inline text-ink-soft">{t("Paid on")}: </dt><dd className="inline">{formatDateTime(payment.paidAt, lang)}</dd></div>
+                <div><dt className="inline text-ink-soft">{paid ? t("Paid on") : t("Issued on")}: </dt><dd className="inline">{formatDateTime(paid ? payment.paidAt : issued, lang)}</dd></div>
               </dl>
             </div>
             <div>

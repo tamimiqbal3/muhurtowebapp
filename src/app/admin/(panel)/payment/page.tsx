@@ -64,7 +64,7 @@ export default function AdminPayments() {
                     </div>
                   ) : <Pill tone="danger">{p.status}</Pill>}
               </td>
-              <td className="px-4 py-3">{p.status === "paid" && <a className="inline-flex items-center gap-1 text-xs font-semibold text-brand" href={`/invoice/${p.bookingId}`} target="_blank" rel="noreferrer"><FileText className="h-4 w-4" /> {p.invoiceNo}</a>}</td>
+              <td className="px-4 py-3">{(p.status === "paid" || p.status === "awaiting_collection") && p.invoiceNo && <a className="inline-flex items-center gap-1 text-xs font-semibold text-brand" href={`/invoice/${p.bookingId}`} target="_blank" rel="noreferrer"><FileText className="h-4 w-4" /> {p.invoiceNo}</a>}</td>
             </tr>
           );
         })}

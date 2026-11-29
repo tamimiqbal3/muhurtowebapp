@@ -17,7 +17,7 @@ export default function AdminBookings() {
   const [q, setQ] = useState("");
   const [view, setView] = useState<Booking | null>(null);
   const list = useMemo(() => bookings.filter((b) => (!filter || b.status === filter) && (!q || `${b.code} ${b.contact.name} ${b.contact.phone} ${b.contact.email}`.toLowerCase().includes(q.toLowerCase()))), [bookings, filter, q]);
-  const pay = (id: string) => payments.find((p) => p.bookingId === id && p.status === "paid");
+  const pay = (id: string) => payments.find((p) => p.bookingId === id && p.status === "paid") ?? payments.find((p) => p.bookingId === id && p.status === "awaiting_collection");
 
   return (
     <>
@@ -63,7 +63,7 @@ export default function AdminBookings() {
               <div className="flex justify-between"><dt>Platform fee</dt><dd>{bdt(view.pricing.platformFee)}</dd></div>
               <div className="flex justify-between font-semibold"><dt>Total</dt><dd>{bdt(view.pricing.total)}</dd></div>
             </dl>
-            {pay(view.id) && <p className="text-xs text-muted">Transaction {pay(view.id)!.id} · {pay(view.id)!.method || pay(view.id)!.cardType} · Invoice {pay(view.id)!.invoiceNo}</p>}
+            {pay(view.id) && <p className="text-xs text-muted">Transaction {pay(view.id)!.id} · {pay(view.id)!.method || pay(view.id)!.cardType} · Invoice {pay(view.id)!.invoiceNo ? <a className="text-brand underline" href={`/invoice/${view.id}`} target="_blank" rel="noreferrer">{pay(view.id)!.invoiceNo}</a> : "—"}</p>}
           </div>
         )}
       </Drawer>

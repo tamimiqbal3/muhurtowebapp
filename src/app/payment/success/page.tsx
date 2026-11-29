@@ -32,8 +32,8 @@ export default async function PaymentSuccess({ searchParams }: { searchParams: P
           <p className="mt-5 text-ink-soft">{t("Booking {code} for {date} is confirmed. Total {amount}.", { code: booking.code, date: formatDate(booking.event.date, undefined, lang), amount: formatBDT(booking.pricing.total) })}</p>
           <p className="mt-6 rounded-2xl bg-sand p-5 text-lg font-semibold">{t("Our team will contact you.")}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <ButtonLink href={`/booking/${booking.id}`} variant="accent">{t("Track your event")}</ButtonLink>
-            <ButtonLink href="/dashboard" variant="outline">{t("Go to dashboard")}</ButtonLink>
+            <ButtonLink href={`/invoice/${booking.id}`} variant="accent">{t("View invoice")}</ButtonLink>
+            <ButtonLink href={`/booking/${booking.id}`} variant="outline">{t("Track your event")}</ButtonLink>
           </div>
         </div>
       </div>

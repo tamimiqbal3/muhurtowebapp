@@ -182,6 +182,7 @@ export interface LocalPayment {
   customerPhone?: string;
   customerEmail?: string;
   direct?: boolean;
+  issuedAt?: string;
 }
 
 export function localPayments(): LocalPayment[] {
