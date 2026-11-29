@@ -36,7 +36,7 @@ export default function AdminServices() {
     const short = s.shortDescription.trim();
     upsert("services", {
       ...s, id, name: s.name.trim(), shortDescription: short, description: s.description.trim() || short,
-      descriptionBn: (s.descriptionBn ?? "").trim() || s.shortDescriptionBn, minQuantity: s.unit === "per50" ? 50 : s.unit === "guest" ? Math.max(1, s.minQuantity || 25) : Math.max(1, s.minQuantity),
+      descriptionBn: (s.descriptionBn ?? "").trim() || s.shortDescriptionBn, minQuantity: s.unit === "event" ? 1 : s.unit === "per50" ? 50 : s.unit === "guest" ? Math.max(1, s.minQuantity || 25) : Math.max(1, s.minQuantity),
       includes: lines(edit.inc), includesBn: lines(edit.incBn), tags: edit.tags.split(",").map((x) => x.trim()).filter(Boolean),
       options: s.options.filter((o) => o.label.trim()).map((o) => ({ ...o, id: o.id || uid("opt") })),
       images: s.images.filter((i) => i.src).slice(0, 1).map((i) => ({ src: i.src, alt: s.name })),

@@ -17,7 +17,7 @@ export function BookingPanel({ service }: { service: Service }) {
   const router = useRouter();
   const { t } = useLang();
   const existing = plan.items.find((i) => i.serviceId === service.id);
-  const [qty, setQty] = useState(existing?.quantity ?? service.minQuantity);
+  const [qty, setQty] = useState(service.unit === "event" ? 1 : existing?.quantity ?? service.minQuantity);
   const [opts, setOpts] = useState<string[]>(existing?.optionIds ?? []);
   const unitPrice = service.startingPrice + service.options.filter((o) => opts.includes(o.id)).reduce((s, o) => s + o.priceDelta, 0);
   const estimate = computeBreakdown(lineAmount(service.unit, unitPrice, qty));
@@ -28,7 +28,7 @@ export function BookingPanel({ service }: { service: Service }) {
       <p className="font-display text-4xl font-semibold">
         {formatBDT(service.startingPrice)} <span className="font-sans text-sm font-normal text-muted">{t(priceSuffix(service.unit))}</span>
       </p>
-      {service.unit === "per50" ? <p className="mt-1 text-xs text-muted">{t("Billed for every 50 guests (rounded up).")}</p> : service.unit === "guest" ? <p className="mt-1 text-xs text-muted">{t("Priced per person — the total follows your guest count.")}</p> : service.minQuantity > 1 && <p className="mt-1 text-xs text-muted">{t("Minimum {n} {unit}", { n: service.minQuantity, unit: t(unitLabel(service.unit, service.minQuantity)) })}</p>}
+      {service.unit === "per50" ? <p className="mt-1 text-xs text-muted">{t("Billed for every 50 guests (rounded up).")}</p> : service.unit === "guest" ? <p className="mt-1 text-xs text-muted">{t("Priced per person — the total follows your guest count.")}</p> : service.unit === "event" ? <p className="mt-1 text-xs text-muted">{t("One price for your whole event.")}</p> : service.minQuantity > 1 && <p className="mt-1 text-xs text-muted">{t("Minimum {n} {unit}", { n: service.minQuantity, unit: t(unitLabel(service.unit, service.minQuantity)) })}</p>}
 
       {service.options.length > 0 && (
         <fieldset className="mt-6">
@@ -50,12 +50,12 @@ export function BookingPanel({ service }: { service: Service }) {
       )}
 
       <div className="mt-6">
-        <p className="mb-2 text-sm font-semibold">{service.unit === "per50" || service.unit === "guest" ? t("Number of guests") : t("Quantity")}</p>
+        <p className="mb-2 text-sm font-semibold">{service.unit === "per50" || service.unit === "guest" ? t("Number of guests") : service.unit === "event" ? t("Booking") : t("Quantity")}</p>
         <QuantityInput value={qty} min={service.minQuantity} unit={service.unit} onChange={setQty} />
       </div>
 
       <dl className="mt-6 space-y-1.5 border-t border-line pt-4 text-sm">
-        <div className="flex justify-between text-ink-soft"><dt>{service.unit === "per50" ? `${formatBDT(unitPrice)} × ${blocksOf50(qty)} (${t("{n} guests", { n: qty })})` : `${formatBDT(unitPrice)} × ${qty}`}</dt><dd>{formatBDT(estimate.subtotal)}</dd></div>
+        <div className="flex justify-between text-ink-soft"><dt>{service.unit === "per50" ? `${formatBDT(unitPrice)} × ${blocksOf50(qty)} (${t("{n} guests", { n: qty })})` : service.unit === "event" ? `${formatBDT(unitPrice)} · ${t("per event")}` : `${formatBDT(unitPrice)} × ${qty}`}</dt><dd>{formatBDT(estimate.subtotal)}</dd></div>
         <div className="flex justify-between text-ink-soft"><dt>{t("Platform fee (2%)")}</dt><dd>{formatBDT(estimate.platformFee)}</dd></div>
         <div className="flex justify-between text-base font-semibold"><dt>{t("Estimated total")}</dt><dd>{formatBDT(estimate.total)}</dd></div>
       </dl>

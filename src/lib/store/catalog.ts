@@ -160,6 +160,8 @@ function clean(raw: Partial<CatalogData>): Partial<CatalogData> {
   const services = pick<Service>(raw.services, (x) => str(x.id) && str(x.name) && str(x.categorySlug))?.map((x) => ({
     ...x,
     images: (list(x.images) ?? []).filter((i): i is Service["images"][number] => isObj(i) && str(i.src)),
+    // "Per event" is always one event, whatever minimum was saved with it.
+    ...(x.unit === "event" ? { minQuantity: 1 } : {}),
   }));
   return {
     ...raw,

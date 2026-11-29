@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { CategorySlug, CustomizationOption, EventDetails, PriceUnit, Service } from "@/lib/types";
-import { computeBreakdown, lineAmount } from "@/lib/pricing";
+import { clampQuantity, computeBreakdown, lineAmount } from "@/lib/pricing";
 import { useLang } from "../i18n/LanguageProvider";
 import { findService, getCatalogSnapshot, useCatalog } from "@/lib/store/catalog";
 
@@ -59,7 +59,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const data = JSON.parse(raw) as { items?: PlanItem[]; event?: PlanEvent };
-        if (Array.isArray(data.items)) setItems(data.items.filter((i) => i && i.serviceId && i.snapshot));
+        if (Array.isArray(data.items)) setItems(data.items.filter((i) => i && i.serviceId && i.snapshot).map((i) => (i.snapshot.unit === "event" ? { ...i, quantity: 1 } : i)));
         if (data.event && typeof data.event === "object") setEventState(data.event);
       }
     } catch {
@@ -79,7 +79,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
 
   const add = useCallback<PlanState["add"]>((service, opts) => {
     setItems((prev) => {
-      const qty = Math.max(service.minQuantity, opts?.quantity ?? service.minQuantity);
+      const qty = clampQuantity(service.unit, opts?.quantity ?? service.minQuantity, service.minQuantity);
       const next: PlanItem = {
         serviceId: service.id,
         quantity: qty,
@@ -112,7 +112,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     setItems((prev) =>
       prev.map((p) => {
         if (p.serviceId !== serviceId) return p;
-        const quantity = patch.quantity != null ? Math.min(5000, Math.max(p.snapshot.minQuantity, Math.floor(patch.quantity) || p.snapshot.minQuantity)) : p.quantity;
+        const quantity = patch.quantity != null ? clampQuantity(p.snapshot.unit, patch.quantity, p.snapshot.minQuantity) : clampQuantity(p.snapshot.unit, p.quantity, p.snapshot.minQuantity);
         return { ...p, quantity, optionIds: patch.optionIds ?? p.optionIds };
       }),
     );

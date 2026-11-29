@@ -28,16 +28,28 @@ export function priceSuffix(unit: Service["unit"]): string {
   return unit === "per50" ? "per 50 guests" : unit === "guest" ? "per person" : `per ${unitLabel(unit)}`;
 }
 
+/** "Per event" items are always booked once — the guest count never multiplies them. */
+export const isPerEvent = (unit: Service["unit"]) => unit === "event";
+
+/** The only quantities a unit allows: per-event is fixed at 1; everything else is clamped to its minimum. */
+export function clampQuantity(unit: Service["unit"], quantity: number, min = 1): number {
+  if (isPerEvent(unit)) return 1;
+  const q = Math.floor(Number(quantity));
+  return Math.min(MAX_QUANTITY, Math.max(Math.max(1, min), Number.isFinite(q) ? q : min));
+}
+
 /** Number of 50-guest blocks billed for a guest count. */
 export const blocksOf50 = (guests: number) => Math.max(1, Math.ceil(Math.max(0, guests) / 50));
 
 /** Line amount: per-50 services are billed per started block of 50 guests; others per unit. */
 export function lineAmount(unit: Service["unit"], unitPrice: number, quantity: number): number {
+  if (isPerEvent(unit)) return unitPrice;
   return unit === "per50" ? unitPrice * blocksOf50(quantity) : unitPrice * quantity;
 }
 
 /** Sensible default quantity for a service given a guest count. */
 export function suggestedQuantity(service: Service, guests?: number | null): number {
+  if (isPerEvent(service.unit)) return 1;
   const g = guests && guests > 0 ? guests : 0;
   let q = 1;
   if (service.unit === "per50" || service.unit === "guest") q = g || service.minQuantity;
@@ -74,8 +86,7 @@ export function priceItems(
       errors.push(`Service "${item.serviceId}" is not available.`);
       continue;
     }
-    const rawQty = Math.floor(Number(item.quantity));
-    const quantity = Number.isFinite(rawQty) ? Math.min(MAX_QUANTITY, Math.max(service.minQuantity, rawQty)) : service.minQuantity;
+    const quantity = clampQuantity(service.unit, Number(item.quantity), service.minQuantity);
     const optionIds = Array.isArray(item.optionIds) ? item.optionIds.filter((o) => typeof o === "string") : [];
     const chosen = service.options.filter((o) => optionIds.includes(o.id));
     const unitPrice = service.startingPrice + chosen.reduce((s, o) => s + o.priceDelta, 0);
@@ -102,7 +113,7 @@ export function priceItems(
 /** Re-prices admin-revised lines (trusted, set server-side by an admin). */
 export function repriceLines(lines: PricedLine[]): { lines: PricedLine[]; pricing: PriceBreakdown } {
   const clean = lines.map((l) => {
-    const quantity = Math.min(MAX_QUANTITY, Math.max(1, Math.floor(l.quantity)));
+    const quantity = clampQuantity(l.unit, l.quantity, 1);
     const unitPrice = Math.max(0, Math.round(l.unitPrice));
     return { ...l, quantity, unitPrice, lineTotal: lineAmount(l.unit, unitPrice, quantity) };
   });

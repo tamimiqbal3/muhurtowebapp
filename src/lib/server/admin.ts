@@ -133,7 +133,7 @@ function parseService(b: Body, existing?: Service): Service {
     description: str(b.description ?? existing?.description, "Description", { max: 3000 }),
     startingPrice: int(Number(b.startingPrice ?? existing?.startingPrice), "Starting price", 1, 100_000_000),
     unit: oneOf(b.unit ?? existing?.unit ?? "event", "Unit", ["event", "guest", "plate", "cup", "hour"] as const),
-    minQuantity: int(Number(b.minQuantity ?? existing?.minQuantity ?? 1), "Minimum quantity", 1, 5000),
+    minQuantity: (b.unit ?? existing?.unit) === "event" ? 1 : int(Number(b.minQuantity ?? existing?.minQuantity ?? 1), "Minimum quantity", 1, 5000),
     maxGuests: b.maxGuests ? int(Number(b.maxGuests), "Max guests", 1, 100000) : existing?.maxGuests,
     vendorId: str(b.vendorId ?? existing?.vendorId, "Vendor", { max: 80 }),
     city: str(b.city ?? existing?.city, "City", { max: 60 }),

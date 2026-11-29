@@ -56,7 +56,7 @@ export function BookingReview() {
       return {
         serviceId: i.serviceId, serviceName: i.snapshot.name, categorySlug: i.snapshot.categorySlug, subcategorySlug: i.snapshot.subcategorySlug,
         vendorId: "", vendorName: "", unit: i.snapshot.unit, basePrice: i.snapshot.price, optionIds: chosen.map((o) => o.id), optionLabels: chosen.map((o) => o.label),
-        unitPrice, quantity: i.quantity, lineTotal: lineAmount(i.snapshot.unit, unitPrice, i.quantity),
+        unitPrice, quantity: i.snapshot.unit === "event" ? 1 : i.quantity, lineTotal: lineAmount(i.snapshot.unit, unitPrice, i.quantity),
       };
     });
     const pricing = computeBreakdown(lines.reduce((s, l) => s + l.lineTotal, 0));

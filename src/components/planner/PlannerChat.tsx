@@ -315,7 +315,7 @@ export function PlannerChat({ onClose, onBooked }: { onClose?: () => void; onBoo
                 <li key={s.id} className="flex items-start gap-3 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold">{lang === "bn" ? s.nameBn || s.name : s.name}</p>
-                    <p className="text-xs text-muted">{subLabel(s.subcategorySlug)} · {formatBDT(s.startingPrice)} {t(priceSuffix(s.unit))} × {s.unit === "per50" ? blocksOf50(q) : q}</p>
+                    <p className="text-xs text-muted">{subLabel(s.subcategorySlug)} · {formatBDT(s.startingPrice)} {t(priceSuffix(s.unit))}{s.unit === "event" ? "" : ` × ${s.unit === "per50" ? blocksOf50(q) : q}`}</p>
                   </div>
                   <p className="shrink-0 text-sm font-semibold">{formatBDT(total)}</p>
                   <button aria-label={t("Remove")} onClick={() => setLines((ls) => (ls ?? []).filter((x) => x.serviceId !== s.id))} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted hover:bg-sand hover:text-danger"><X className="h-4 w-4" /></button>

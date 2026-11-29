@@ -65,7 +65,7 @@ export function FoodShopSection({ services }: { services: Service[] }) {
                   <motion.li key={i.serviceId} layout initial={{ opacity: 0, x: 30, height: 0 }} animate={{ opacity: 1, x: 0, height: "auto" }} exit={{ opacity: 0, x: -30, height: 0 }} transition={{ type: "spring", stiffness: 300, damping: 26 }} className="flex items-center gap-3 overflow-hidden">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{byId.get(i.serviceId)?.name ?? i.snapshot.name}</span>
-                      <span className="block text-xs text-muted">{i.quantity} {t(unitLabel(i.snapshot.unit, i.quantity))}</span>
+                      <span className="block text-xs text-muted">{i.snapshot.unit === "event" ? 1 : i.quantity} {t(unitLabel(i.snapshot.unit, i.snapshot.unit === "event" ? 1 : i.quantity))}</span>
                     </span>
                     <span className="text-sm font-semibold tabular-nums">{formatBDT(lineEstimate(i))}</span>
                     <button type="button" onClick={() => plan.remove(i.serviceId)} className="grid h-7 w-7 place-items-center rounded-full text-muted hover:bg-sand hover:text-danger" aria-label={t("Remove {name}", { name: byId.get(i.serviceId)?.name ?? i.snapshot.name })}><X className="h-3.5 w-3.5" /></button>

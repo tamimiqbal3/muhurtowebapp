@@ -24,6 +24,19 @@ function test(name: string, fn: () => void) {
 const svc = (id: string) => SERVICES.find((s) => s.id === id);
 
 console.log("Seed data");
+test("per-event items are always exactly 1 event; per-person follows guests", () => {
+  // An admin-made "per event" service that kept a minimum of 50 from "per 50 guests".
+  const ev = { ...SERVICES.find((x) => x.unit === "per50")!, id: "flat-test", unit: "event" as const, minQuantity: 50 };
+  const pp = SERVICES.find((x) => x.unit === "guest")!;
+  const all = [...SERVICES, ev];
+  const r = priceItems([{ serviceId: ev.id, quantity: 50, optionIds: [] }, { serviceId: pp.id, quantity: 50, optionIds: [] }], (id) => all.find((x) => x.id === id), getVendor);
+  const e = r.lines.find((l) => l.serviceId === ev.id)!;
+  assert.equal(e.quantity, 1);
+  assert.equal(e.lineTotal, ev.startingPrice);
+  assert.equal(suggestedQuantity(ev, 300), 1);
+  assert.equal(r.lines.find((l) => l.serviceId === pp.id)!.quantity, Math.max(pp.minQuantity, 50));
+});
+
 test("exact category names and subsections", () => {
   assert.deepEqual(CATEGORIES.map((c) => c.name), ["Wedding", "Birthday", "Corporate Events", "Family Events", "Food & Culinary"]);
   assert.deepEqual(CATEGORIES[0].subcategories.map((s) => s.name), ["Decor", "Sitting Area", "Lighting", "Photography and Videography", "Photo Booths", "Sound"]);

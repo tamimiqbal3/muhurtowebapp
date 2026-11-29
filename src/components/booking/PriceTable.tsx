@@ -29,7 +29,7 @@ export function PriceTable({ lines, pricing }: { lines: PricedLine[]; pricing: P
               <p className="min-w-0 font-medium">{nm(l)}</p>
               <p className="shrink-0 font-medium tabular-nums">{formatBDT(l.lineTotal)}</p>
             </div>
-            <p className="mt-0.5 text-xs text-muted">{l.quantity} {t(unitLabel(l.unit, l.quantity))} × {formatBDT(l.unitPrice)}</p>
+            <p className="mt-0.5 text-xs text-muted">{l.unit === "event" ? `${t("per event")} · ${formatBDT(l.unitPrice)}` : `${l.quantity} ${t(unitLabel(l.unit, l.quantity))} × ${formatBDT(l.unitPrice)}`}</p>
             {(l.vendorName || l.optionLabels.length > 0) && <p className="mt-0.5 text-xs text-muted">{l.vendorName}{l.optionLabels.length > 0 && ` · ${l.optionLabels.join(", ")}`}</p>}
           </li>
         ))}
@@ -51,7 +51,7 @@ export function PriceTable({ lines, pricing }: { lines: PricedLine[]; pricing: P
                 <p className="font-medium">{nm(l)}</p>
                 <p className="text-xs text-muted">{l.vendorName}{l.optionLabels.length > 0 && ` · ${l.optionLabels.join(", ")}`}</p>
               </td>
-              <td className="py-3 whitespace-nowrap">{l.quantity} {t(unitLabel(l.unit, l.quantity))}</td>
+              <td className="py-3 whitespace-nowrap">{l.unit === "event" ? `1 ${t("event")}` : `${l.quantity} ${t(unitLabel(l.unit, l.quantity))}`}</td>
               <td className="py-3 text-right whitespace-nowrap">{formatBDT(l.unitPrice)}</td>
               <td className="py-3 text-right font-medium whitespace-nowrap">{formatBDT(l.lineTotal)}</td>
             </tr>
