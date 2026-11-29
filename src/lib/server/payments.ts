@@ -9,17 +9,23 @@ import { writeEventUpdate, writeNotification } from "./notify";
 import { readSettings } from "./site-store";
 import { pushAdminEvent } from "./live";
 
+/**
+ * SSLCOMMERZ merchant settings (Vercel → Environment Variables):
+ *   SSLCOMMERZ_STORE_ID, SSLCOMMERZ_STORE_PASSWORD  — your live store from SSLCOMMERZ (real payments)
+ *   SSLCOMMERZ_SANDBOX=true                          — only to test with SSLCOMMERZ's test store; never for customers
+ * Without live credentials online payment is simply unavailable: customers never see a test/sandbox page and
+ * no test payment can ever show up as "paid".
+ */
 export function sslcommerzConfig() {
-  const storeId = process.env.SSLCOMMERZ_STORE_ID;
-  const storePassword = process.env.SSLCOMMERZ_STORE_PASSWORD;
-  // Without merchant credentials, the public SSLCOMMERZ sandbox test store is used (no real money).
-  const usingTestStore = !(storeId && storePassword);
-  const sandbox = usingTestStore || (process.env.SSLCOMMERZ_SANDBOX ?? "true") !== "false";
+  const storeId = process.env.SSLCOMMERZ_STORE_ID?.trim();
+  const storePassword = process.env.SSLCOMMERZ_STORE_PASSWORD?.trim();
+  const sandbox = (process.env.SSLCOMMERZ_SANDBOX ?? "").trim() === "true";
+  const hasLive = Boolean(storeId && storePassword);
   const base = sandbox ? "https://sandbox.sslcommerz.com" : "https://securepay.sslcommerz.com";
   return {
-    configured: true,
-    storeId: usingTestStore ? "testbox" : storeId!,
-    storePassword: usingTestStore ? "qwerty" : storePassword!,
+    configured: hasLive || sandbox,
+    storeId: hasLive ? storeId! : "testbox",
+    storePassword: hasLive ? storePassword! : "qwerty",
     sandbox,
     initUrl: `${base}/gwprocess/v4/api.php`,
     validationUrl: `${base}/validator/api/validationserverAPI.php`,
@@ -27,7 +33,7 @@ export function sslcommerzConfig() {
 }
 
 /** Starts an SSLCommerz session for a booking and returns the hosted payment page URL. */
-export async function initPayment(bookingId: string, user: SessionUser, methodId: string | null = null): Promise<{ url: string; paymentId: string }> {
+export async function initPayment(bookingId: string, user: SessionUser, methodId: string | null = null, origin: string = SITE_URL): Promise<{ url: string; paymentId: string }> {
   if (getPaymentMethod(methodId)?.kind === "bank") throw new ApiError(400, "Bank transfers are arranged by our team — choose another method to pay online.");
   const cfg = sslcommerzConfig();
   if (!cfg.configured) throw new ApiError(503, "Online payment is temporarily unavailable. Please try again shortly or contact our support team.");
@@ -71,10 +77,10 @@ export async function initPayment(bookingId: string, user: SessionUser, methodId
     total_amount: booking.pricing.total.toFixed(2),
     currency: "BDT",
     tran_id: payment.id,
-    success_url: `${SITE_URL}/api/payments/sslcommerz/success`,
-    fail_url: `${SITE_URL}/api/payments/sslcommerz/fail`,
-    cancel_url: `${SITE_URL}/api/payments/sslcommerz/cancel`,
-    ipn_url: `${SITE_URL}/api/payments/sslcommerz/ipn`,
+    success_url: `${origin}/api/payments/sslcommerz/success`,
+    fail_url: `${origin}/api/payments/sslcommerz/fail`,
+    cancel_url: `${origin}/api/payments/sslcommerz/cancel`,
+    ipn_url: `${origin}/api/payments/sslcommerz/ipn`,
     cus_name: booking.contact.name,
     cus_email: booking.contact.email,
     cus_phone: booking.contact.phone,

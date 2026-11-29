@@ -1,7 +1,9 @@
 // Feature flags derived from environment variables. Server-only values are
 // read lazily inside functions so they are never inlined into client bundles.
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+/** The public address of the site. On Vercel it falls back to the production domain automatically. */
+const vercelHost = process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL;
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || (vercelHost ? `https://${vercelHost}` : "http://localhost:3000")).replace(/\/$/, "");
 export const PLATFORM_FEE_RATE = 0.02;
 
 /**

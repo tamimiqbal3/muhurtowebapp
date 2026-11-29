@@ -16,7 +16,8 @@ export async function readGatewayForm(req: Request): Promise<Record<string, stri
   return out;
 }
 
-/** 303 so the browser follows the gateway's POST with a GET. */
-export function redirectTo(path: string) {
-  return NextResponse.redirect(`${SITE_URL}${path}`, 303);
+/** 303 so the browser follows the gateway's POST with a GET, back to the domain the customer paid on. */
+export function redirectTo(path: string, req?: Request) {
+  const origin = req ? new URL(req.url).origin : SITE_URL;
+  return NextResponse.redirect(`${origin}${path}`, 303);
 }

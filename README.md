@@ -59,7 +59,7 @@ See `.env.example`. Add the same values in **Vercel → Project → Settings →
 | `GEMINI_API_KEY` | **yes** | Gemini, server-side only |
 | `GEMINI_MODEL` | no | Defaults to `gemini-2.5-flash`; change without code edits |
 | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD` | **yes** | SSLCommerz credentials (server only) |
-| `SSLCOMMERZ_SANDBOX` | no | `true` (default) uses sandbox.sslcommerz.com |
+| `SSLCOMMERZ_SANDBOX` | no | `true` only to test with SSLCOMMERZ's test store (never for customers) |
 | `AUTO_ASSIGN_MONITORING_AGENT` | no | `true` = auto-assign the least-busy active agent (city-matched) after payment |
 
 `FIREBASE_PRIVATE_KEY`: paste the key from the service-account JSON including `\n` sequences, wrapped in quotes.
@@ -100,10 +100,13 @@ Documents reference each other by ID (`booking.customerId`, `service.vendorId`, 
 
 ## Payments (SSLCOMMERZ) & invoices
 
-Checkout uses the SSLCOMMERZ hosted payment page through three stateless routes: `POST /api/pay/start` (creates the session), `/api/pay/return/[status]` (gateway callback) and `GET /api/pay/verify` (validates the transaction directly with SSLCOMMERZ before a booking is marked paid). After a validated payment the booking is confirmed and a formal invoice is issued at `/invoice/[bookingId]` with a randomly assigned support team member (manage the team in Admin → Website content).
+Checkout flow: **select a payment method → Confirm payment → the payment opens directly in that provider → payment recorded → visible in Admin → Payments.**
 
-- Without credentials, the public SSLCOMMERZ test store (`testbox`) is used, so the full flow can be tested with SSLCOMMERZ test wallets and cards — no real money moves.
-- To take real payments set `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD` and `SSLCOMMERZ_SANDBOX=false` on Vercel.
+- `POST /api/payments/init` reserves a payment record in Realtime Database and opens SSLCOMMERZ with the chosen method pre-selected (`multi_card_name`), so the customer goes straight to bKash, Nagad, the card form or their bank — no extra page on our site.
+- SSLCOMMERZ reports back to `/api/payments/sslcommerz/success|fail|cancel` and, server-to-server, to `/api/payments/sslcommerz/ipn` (sent automatically with each payment, so a payment is recorded even if the customer closes the browser). Every payment is re-validated with SSLCOMMERZ before the booking is confirmed.
+- A confirmed payment appears in **Admin → Payments** with method, amount, bank transaction ID and invoice number, and pops up live in the admin alerts. A formal invoice is issued at `/invoice/[bookingId]`.
+- Without live SSLCOMMERZ credentials online payment is shown as "being set up" — customers never see a test page and no test payment can appear as paid.
+- To take real payments set `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` (your live store) on Vercel and redeploy.
 - Prices are per 50 guests (`unit: "per50"`): a line is billed per started block of 50 guests. A 2% platform fee is added once.
 
 ### Payment methods & logos
