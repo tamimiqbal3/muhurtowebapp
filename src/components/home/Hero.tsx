@@ -7,7 +7,7 @@ import { SafeImage } from "../ui/SafeImage";
 import { ButtonLink } from "../ui/Button";
 import { CategorySearch } from "./CategorySearch";
 import { HeroFilm } from "./HeroFilm";
-import { MuhurtoButton } from "../mascot/Muhurto";
+import { MehuBeeButton } from "../mascot/MehuBee";
 import { EventWindows } from "./EventWindows";
 import { Drift, FadeUp, Stagger, StaggerItem } from "../motion/InView";
 import { localizeCategory } from "@/data/i18n-data";
@@ -41,7 +41,7 @@ export function Hero() {
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.65 }} className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/event-planner" variant="accent" size="lg">{t("Plan with our assistant")} <ArrowRight className="h-4 w-4" /></ButtonLink>
             <ButtonLink href="#occasions" variant="light" size="lg">{t("Explore services")}</ButtonLink>
-            <MuhurtoButton />
+            <MehuBeeButton />
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.8 }} className="mt-8 hidden max-w-3xl sm:block">

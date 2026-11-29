@@ -30,12 +30,22 @@ export function BookingReview() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [redirecting, setRedirecting] = useState(false);
   const clearField = (k: string) => setErrors((p) => (p[k] ? { ...p, [k]: undefined } : p));
 
   useEffect(() => {
     if (user) setContact((c) => ({ name: c.name || user.name, phone: c.phone || user.phone || "", email: c.email || user.email }));
   }, [user]);
 
+  // Booking created: stay on a "taking you to payment" screen until checkout opens (never flash "plan is empty").
+  if (redirecting)
+    return (
+      <div className="flex flex-col items-center justify-center gap-4 py-24 text-center" role="status" aria-live="polite">
+        <Spinner />
+        <p className="font-display text-2xl">{t("Opening your payment page…")}</p>
+        <p className="text-sm text-ink-soft">{t("Your booking is saved. Choose your payment method on the next page.")}</p>
+      </div>
+    );
   if (!plan.hydrated) return <div className="flex justify-center py-20"><Spinner /></div>;
   if (!plan.items.length)
     return <EmptyState title={t("Your plan is empty")} body={t("Add services from a category, the planner calculator or the Customize page, then come back here to book.")} action={<ButtonLink href="/event-planner" variant="accent">{t("Open the planner")}</ButtonLink>} />;
@@ -133,8 +143,10 @@ export function BookingReview() {
         if (!res.ok) throw new Error(data.error ?? "Could not create the booking.");
         id = data.id;
       }
-      plan.clear();
-      router.push(`/checkout?booking=${id}`);
+      setRedirecting(true);
+      router.replace(`/checkout?booking=${id}`);
+      // The plan is emptied once checkout has opened (this page is unmounted by then).
+      setTimeout(() => plan.clear(), 1500);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong.";
       const k = fieldFor(msg);

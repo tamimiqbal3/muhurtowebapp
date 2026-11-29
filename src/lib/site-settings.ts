@@ -77,8 +77,8 @@ const url = (v: unknown, fallback: string) => {
 /** Merge stored/submitted data over the defaults, keeping only known, well-formed fields. */
 export function normalizeSettings(input: unknown): SiteSettings {
   const d = DEFAULT_SETTINGS;
-  // The assistant is now MEHU BW (মেহু বি): saved homepage text that still uses the old name is updated on load.
-  const renamed = input && typeof input === "object" ? JSON.parse(JSON.stringify(input).replace(/Ayojon/g, "MEHU BW").replace(/আয়োজনকে/g, "মেহু বি-কে")) : input;
+  // The assistant is Mehu Bee (মেহু বি): saved homepage text that still uses an old name is updated on load.
+  const renamed = input && typeof input === "object" ? JSON.parse(JSON.stringify(input).replace(/Ayojon|MEHU BW|Muhurto bot/g, "Mehu Bee").replace(/আয়োজনকে/g, "মেহু বি-কে")) : input;
   const i = (renamed && typeof renamed === "object" ? renamed : {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
   const c = i.contact ?? {}, so = i.social ?? {}, p = i.payments ?? {}, b = i.bankTransfer ?? {}, ct = i.content ?? {};
   const team: SupportMember[] = Array.isArray(i.supportTeam)

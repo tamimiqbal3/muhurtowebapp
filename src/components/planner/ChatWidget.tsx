@@ -3,16 +3,16 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { MessageCircle, X } from "lucide-react";
+import { X } from "lucide-react";
 import { PlannerChat } from "./PlannerChat";
 import { useT } from "../i18n/LanguageProvider";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** Opens MEHU BW (the planning assistant) from anywhere: dispatch this event, or link to /event-planner. */
+/** Opens Mehu Bee (the planning assistant) from anywhere: dispatch this event, or link to /event-planner. */
 export const openShubho = () => window.dispatchEvent(new Event("shubho:open"));
 
-/** Floating chat launcher + window for MEHU BW, the planning assistant. No pop-ups: the greeting appears only inside the chat. */
+/** Floating chat launcher + window for Mehu Bee, the planning assistant. No pop-ups: the greeting appears only inside the chat. */
 export function ChatWidget() {
   const t = useT();
   const path = usePathname();
@@ -59,7 +59,7 @@ export function ChatWidget() {
       {mounted && (
         <motion.div
           role="dialog"
-          aria-label={t("MEHU BW — event planning assistant")}
+          aria-label={t("Mehu Bee — event planning assistant")}
           aria-hidden={!open}
           initial={{ opacity: 0, y: 24, scale: 0.96, visibility: "hidden" }}
           animate={open ? { opacity: 1, y: 0, scale: 1, visibility: "visible" } : { opacity: 0, y: 24, scale: 0.96, transitionEnd: { visibility: "hidden" } }}
@@ -76,8 +76,8 @@ export function ChatWidget() {
           onClick={() => { setMounted(true); setOpen((o) => !o); }}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          aria-label={open ? t("Close chat") : t("Open MEHU BW, your event planning assistant")}
-          title={open ? undefined : t("MEHU BW · Event planning assistant")}
+          aria-label={open ? t("Close chat") : t("Open Mehu Bee, your event planning assistant")}
+          title={open ? undefined : t("Mehu Bee · Event planning assistant")}
           aria-expanded={open}
           className={`relative grid h-14 w-14 place-items-center rounded-full bg-[linear-gradient(135deg,#015fff,#00befe)] text-paper shadow-[0_18px_40px_-12px_rgb(1_95_255/.7)] `}
         >
@@ -85,7 +85,10 @@ export function ChatWidget() {
             {open ? (
               <motion.span key="x" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.2 }}><X className="h-6 w-6" /></motion.span>
             ) : (
-              <motion.span key="m" initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -90, opacity: 0 }} transition={{ duration: 0.2 }}><MessageCircle className="h-6 w-6" /></motion.span>
+              <motion.span key="m" initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -90, opacity: 0 }} transition={{ duration: 0.2 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/mascot/mehu-bee-logo.webp" alt="" width={48} height={48} className="h-12 w-12 object-contain" draggable={false} />
+              </motion.span>
             )}
           </AnimatePresence>
           {!open && <span aria-hidden className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-paper bg-emerald-400" />}

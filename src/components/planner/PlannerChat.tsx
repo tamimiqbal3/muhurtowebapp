@@ -3,7 +3,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUp, Check, RotateCcw, Sparkles, X } from "lucide-react";
-import { LogoMark } from "../layout/Logo";
+/** Mehu Bee, the assistant's logo (transparent). */
+const BOT_LOGO = "/mascot/mehu-bee-logo.webp";
+function BotAvatar({ className = "h-8 w-8" }: { className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={BOT_LOGO} alt="" width={64} height={64} className={cn("shrink-0 object-contain", className)} draggable={false} />;
+}
 import { useLang } from "../i18n/LanguageProvider";
 import { usePlan } from "../plan/PlanProvider";
 import { activeServices, findService, useCatalog } from "@/lib/store/catalog";
@@ -103,7 +108,7 @@ export function PlannerChat({ onClose, onBooked }: { onClose?: () => void; onBoo
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    say([t("Hello! I am MEHU BW, your event planning assistant. I will help you plan your event in Dhaka step by step."), t("You can tap an answer or simply type, for example: “Wedding for 200 guests in Gulshan on 14 February, budget 5 lakh”."), question("occasion", draft)]);
+    say([t("Hello! I am Mehu Bee, your event planning assistant. I will help you plan your event in Dhaka step by step."), t("You can tap an answer or simply type, for example: “Wedding for 200 guests in Gulshan on 14 February, budget 5 lakh”."), question("occasion", draft)]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -285,9 +290,9 @@ export function PlannerChat({ onClose, onBooked }: { onClose?: () => void; onBoo
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-paper">
       <div className="flex items-center gap-3 border-b border-line bg-[linear-gradient(120deg,#015fff,#00befe)] px-4 py-3 text-paper">
-        <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper"><LogoMark className="h-8 w-8" /><span className="absolute right-0 bottom-0 h-3 w-3 rounded-full border-2 border-paper bg-emerald-400" /></span>
+        <span className="relative grid h-11 w-11 shrink-0 place-items-center"><BotAvatar className="h-11 w-11" /><span className="absolute right-0 bottom-0 h-3 w-3 rounded-full border-2 border-paper bg-emerald-400" /></span>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">{t("MEHU BW")}</p>
+          <p className="font-semibold">{t("Mehu Bee")}</p>
           <p className="truncate text-xs text-paper/85">{t("Event planning assistant · online")}</p>
         </div>
         <button onClick={restart} title={t("Start over")} aria-label={t("Start over")} className="grid h-9 w-9 place-items-center rounded-full bg-paper/15 hover:bg-paper/25"><RotateCcw className="h-4 w-4" /></button>
@@ -296,12 +301,13 @@ export function PlannerChat({ onClose, onBooked }: { onClose?: () => void; onBoo
 
       <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-[#f6f8fc] px-3.5 py-4" aria-live="polite">
         {msgs.map((m) => (
-          <div key={m.id} className={cn("flex", m.from === "user" ? "justify-end" : "justify-start")}>
+          <div key={m.id} className={cn("flex items-end gap-2", m.from === "user" ? "justify-end" : "justify-start")}>
+            {m.from !== "user" && <BotAvatar className="mb-0.5 h-8 w-8" />}
             <p className={cn("max-w-[86%] rounded-2xl px-3.5 py-2 text-[0.9rem] leading-relaxed", m.from === "user" ? "rounded-br-md bg-brand text-paper" : "rounded-bl-md bg-paper text-ink shadow-[0_1px_0_rgb(0_0_0/.04)] ring-1 ring-line")}>{m.text}</p>
           </div>
         ))}
         {typing && (
-          <div className="flex"><span className="inline-flex gap-1 rounded-2xl rounded-bl-md bg-paper px-4 py-3 ring-1 ring-line">{[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${i * 120}ms` }} />)}</span></div>
+          <div className="flex items-end gap-2"><BotAvatar className="mb-0.5 h-8 w-8" /><span className="inline-flex gap-1 rounded-2xl rounded-bl-md bg-paper px-4 py-3 ring-1 ring-line">{[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${i * 120}ms` }} />)}</span></div>
         )}
 
         {lines && !typing && (
