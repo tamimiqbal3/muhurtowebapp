@@ -187,6 +187,7 @@ export interface Booking {
     agentId?: string | null;
     agentName?: string | null;
     agentPhone?: string | null;
+    agentEmail?: string | null;
   };
   requests: BookingRequest[];
   customizationRequestId?: string | null;

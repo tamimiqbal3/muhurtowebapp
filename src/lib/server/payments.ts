@@ -1,7 +1,8 @@
 import "server-only";
+import { FieldValue } from "../firebase/rtdb-store";
 import { adminDb, COL } from "../firebase/admin";
 import { SITE_URL } from "../config";
-import type { Booking, PaymentRecord } from "../types";
+import type { MonitoringAgent, Booking, PaymentRecord } from "../types";
 import { getPaymentMethod } from "../../data/payments";
 import { ApiError, type SessionUser } from "./auth";
 import { createPendingAssignment, autoAssign } from "./monitoring";
@@ -52,6 +53,29 @@ function randomSupport(settings: Awaited<ReturnType<typeof readSettings>>) {
   return { name: s.name, email: s.email, phone: s.phone };
 }
 
+type PickedAgent = { id: string; name: string; phone: string; email: string; account: boolean };
+
+/**
+ * One agent, chosen at random for each new order: an active Monitoring Agent if there are any,
+ * otherwise a member of Admin → Support team. Stored on the order, so it never changes on refresh.
+ */
+async function pickAgent(db: ReturnType<typeof adminDb>, settings: Awaited<ReturnType<typeof readSettings>>): Promise<PickedAgent | null> {
+  try {
+    const snap = await db.collection(COL.monitoringAgents).where("active", "==", true).get();
+    const agents = snap.docs.map((d) => ({ ...(d.data() as MonitoringAgent), id: d.id })).filter((a) => a.name);
+    if (agents.length) {
+      const a = agents[Math.floor(Math.random() * agents.length)];
+      return { id: a.id, name: a.name, phone: a.phone ?? "", email: a.email ?? "", account: true };
+    }
+  } catch {
+    /* fall back to the support team */
+  }
+  const team = settings.supportTeam.filter((m) => m.name);
+  if (!team.length) return null;
+  const m = team[Math.floor(Math.random() * team.length)];
+  return { id: `team:${m.id}`, name: m.name, phone: m.phone, email: m.email, account: false };
+}
+
 /**
  * Pay Now: the customer picks bKash, Nagad, a card or a bank and presses Pay Now. No gateway page opens.
  * The order is confirmed straight away, the payment is logged in Admin → Payments with the chosen method
@@ -65,7 +89,9 @@ export async function placeOrder(bookingId: string, user: SessionUser, methodId:
   if (!settings.payments.enabled.includes(method.id)) throw new ApiError(400, "This payment method is not available right now.");
   const db = adminDb();
   const bRef = db.collection(COL.bookings).doc(bookingId);
-  const support = randomSupport(settings);
+  const agent = await pickAgent(db, settings);
+  // The assigned agent is also the support contact printed on the invoice.
+  const support = agent ? { name: agent.name, email: agent.email, phone: agent.phone } : randomSupport(settings);
   const { booking, payment } = await db.runTransaction(async (tx) => {
     const bSnap = await tx.get(bRef);
     if (!bSnap.exists) throw new ApiError(404, "Booking not found.");
@@ -97,12 +123,23 @@ export async function placeOrder(bookingId: string, user: SessionUser, methodId:
       updatedAt: now,
     };
     tx.set(pRef, payment);
-    const confirmed: Booking = { ...booking, status: "confirmed", paymentStatus: "unpaid", monitoring: { status: "pending_assignment", agentId: null, agentName: null, agentPhone: null }, updatedAt: now };
-    tx.update(bRef, { status: "confirmed", paymentStatus: "unpaid", monitoring: confirmed.monitoring, updatedAt: now });
+    const monitoring: Booking["monitoring"] = agent
+      ? { status: "assigned", agentId: agent.id, agentName: agent.name, agentPhone: agent.phone, agentEmail: agent.email }
+      : { status: "pending_assignment", agentId: null, agentName: null, agentPhone: null };
+    const confirmed: Booking = { ...booking, status: "confirmed", paymentStatus: "unpaid", monitoring, updatedAt: now };
+    tx.update(bRef, { status: "confirmed", paymentStatus: "unpaid", monitoring, updatedAt: now });
     createPendingAssignment(tx, confirmed);
-    writeEventUpdate(db, { bookingId, authorId: "system", authorName: "MUHURTO", type: "system", visibility: "customer", message: `Order confirmed. Payment method: ${method.name}. Our team will contact you.` }, tx);
-    writeNotification(db, { userId: booking.customerId, title: "Invoice issued", body: `Invoice ${invoiceNo} for booking ${booking.code} is ready. Our team will contact you.`, link: `/invoice/${bookingId}` }, tx);
-    writeNotification(db, { userId: "admins", title: "New order", body: `${booking.code} · ${method.name} · contact the customer to collect payment.`, link: "/admin/payment" }, tx);
+    if (agent) {
+      tx.update(db.collection(COL.monitoringAssignments).doc(bookingId), { agentId: agent.id, agentName: agent.name, status: "assigned", assignedAt: now, assignedBy: "system", updatedAt: now });
+      if (agent.account) {
+        tx.update(db.collection(COL.monitoringAgents).doc(agent.id), { activeAssignments: FieldValue.increment(1) });
+        writeNotification(db, { userId: agent.id, title: "New order assigned to you", body: `${booking.code} · ${booking.contact?.name ?? ""} · ${booking.contact?.phone ?? ""}. Please contact the client.`, link: `/agent/${bookingId}` }, tx);
+      }
+    }
+    const who = agent ? `${agent.name} (${agent.phone}) is your agent for this order.` : "Our team will contact you.";
+    writeEventUpdate(db, { bookingId, authorId: "system", authorName: "MUHURTO", type: "system", visibility: "customer", message: `Order confirmed. Payment method: ${method.name}. ${who}` }, tx);
+    writeNotification(db, { userId: booking.customerId, title: agent ? `Your agent: ${agent.name}` : "Invoice issued", body: `Booking ${booking.code} · invoice ${invoiceNo}. ${who}`, link: `/booking/${bookingId}` }, tx);
+    writeNotification(db, { userId: "admins", title: "New order", body: `${booking.code} · ${method.name}${agent ? ` · agent ${agent.name}` : ""} · contact the customer to collect payment.`, link: "/admin/payment" }, tx);
     return { booking, payment };
   });
   await pushAdminEvent({ type: "payment", title: `New order · ${booking.code}`, body: `${method.name} · ${booking.contact?.name ?? ""} · ${booking.contact?.phone ?? ""}`, link: "/admin/payment", amount: payment.amount });

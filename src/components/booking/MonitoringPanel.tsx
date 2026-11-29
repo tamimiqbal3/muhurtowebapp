@@ -1,6 +1,7 @@
 "use client";
 
-import { CheckCircle2, Circle, CircleDot, Phone, UserRoundCheck, Clock } from "lucide-react";
+import { CheckCircle2, Circle, CircleDot, Clock } from "lucide-react";
+import { AgentCard } from "./AgentCard";
 import type { Booking, EventUpdate, MonitoringAssignment, VendorProgressStatus } from "@/lib/types";
 import { formatDateTime } from "@/lib/format";
 import { Badge } from "../ui/misc";
@@ -18,7 +19,7 @@ const VP: Record<VendorProgressStatus, { label: string; tone: "neutral" | "gold"
 };
 
 export function MonitoringPanel({ booking, assignment, updates }: { booking: Booking; assignment: MonitoringAssignment | null; updates: EventUpdate[] }) {
-  const agentAssigned = Boolean(assignment?.agentId && booking.monitoring?.agentName);
+  const agentAssigned = Boolean(booking.monitoring?.agentName && (assignment?.agentId || booking.monitoring?.agentId));
   const { t, lang } = useLang();
   return (
     <div className="space-y-6">
@@ -30,15 +31,8 @@ export function MonitoringPanel({ booking, assignment, updates }: { booking: Boo
         {booking.status === "pending_payment" ? (
           <p className="mt-3 text-sm text-ink-soft">{t("A Monitoring Agent is assigned after you confirm your order. They will coordinate every vendor so you don't have to.")}</p>
         ) : agentAssigned ? (
-          <div className="mt-5 flex items-center gap-4 rounded-2xl bg-sand/70 p-4">
-            <span className="grid h-12 w-12 place-items-center rounded-full bg-ink text-paper"><UserRoundCheck className="h-5 w-5" /></span>
-            <div className="flex-1">
-              <p className="text-xs text-muted">{t("Your Monitoring Agent")}</p>
-              <p className="font-semibold">{booking.monitoring.agentName}</p>
-            </div>
-            {booking.monitoring.agentPhone && (
-              <a href={`tel:${booking.monitoring.agentPhone}`} className="inline-flex h-10 items-center gap-2 rounded-full bg-paper px-4 text-sm font-semibold hover:bg-ink hover:text-paper"><Phone className="h-4 w-4" /> {t("Call")}</a>
-            )}
+          <div className="mt-5">
+            <AgentCard name={booking.monitoring.agentName!} phone={booking.monitoring.agentPhone} email={booking.monitoring.agentEmail} code={booking.code} compact />
           </div>
         ) : (
           <div className="mt-5 flex items-center gap-3 rounded-2xl border border-dashed border-warning/40 bg-[#fbf3e4] p-4 text-sm">

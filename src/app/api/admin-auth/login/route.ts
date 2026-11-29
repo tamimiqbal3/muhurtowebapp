@@ -18,6 +18,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "The username or password is incorrect." }, { status: 401 });
   }
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(ADMIN_COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: 60 * 60 * 12 });
+  res.cookies.set(ADMIN_COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 400 }); // stays signed in (also after refresh or reopening) until Log out
   return res;
 }

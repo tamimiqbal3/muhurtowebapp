@@ -5,6 +5,7 @@ import { requirePageUser } from "@/lib/server/auth";
 import { loadBookingOr404 } from "@/lib/server/page-data";
 import { ButtonLink } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/misc";
+import { AgentCard } from "@/components/booking/AgentCard";
 import { FirebaseSetupNotice } from "@/components/ui/SetupNotice";
 import { formatBDT, formatDate } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
@@ -30,7 +31,13 @@ export default async function PaymentSuccess({ searchParams }: { searchParams: P
           <CheckCircle2 className="mx-auto h-14 w-14 text-success" />
           <h1 className="mt-6 text-4xl sm:text-5xl">{t("Order confirmed")}</h1>
           <p className="mt-5 text-ink-soft">{t("Booking {code} for {date} is confirmed. Total {amount}.", { code: booking.code, date: formatDate(booking.event.date, undefined, lang), amount: formatBDT(booking.pricing.total) })}</p>
-          <p className="mt-6 rounded-2xl bg-sand p-5 text-lg font-semibold">{t("Our team will contact you.")}</p>
+          <div className="mt-6">
+            {booking.monitoring?.agentName ? (
+              <AgentCard name={booking.monitoring.agentName} phone={booking.monitoring.agentPhone} email={booking.monitoring.agentEmail} code={booking.code} />
+            ) : (
+              <p className="rounded-2xl bg-sand p-5 text-lg font-semibold">{t("Our team will contact you.")}</p>
+            )}
+          </div>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <ButtonLink href={`/invoice/${booking.id}`} variant="accent">{t("View invoice")}</ButtonLink>
             <ButtonLink href={`/booking/${booking.id}`} variant="outline">{t("Track your event")}</ButtonLink>

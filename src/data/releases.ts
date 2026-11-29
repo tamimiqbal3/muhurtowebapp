@@ -56,6 +56,14 @@ export const RELEASES: Release[] = [
     vendors: [],
     syncPhotos: true,
   },
+  {
+    // Event photography per occasion (no camera photos), new photo booth setups, and replacements for photos
+    // that stopped loading (fairy-light backdrop, candles, hall lighting, sound console, street cha).
+    version: 12,
+    services: [],
+    vendors: [],
+    syncPhotos: true,
+  },
 ];
 
 export const CATALOG_RELEASE = Math.max(...RELEASES.map((r) => r.version));

@@ -51,7 +51,8 @@ export default function AdminBookings() {
           <div className="space-y-5 text-sm">
             <div className="flex flex-wrap gap-2"><Pill tone={tone(view.status)}>{label(view.status)}</Pill>{view.paymentStatus === "paid" ? <Pill tone="success">Paid {view.paidAt && formatDateTime(view.paidAt)}</Pill> : <Pill tone="warning">Unpaid</Pill>}</div>
             <dl className="grid gap-3 sm:grid-cols-2">
-              <div><dt className="text-xs text-muted">Customer</dt><dd>{view.contact.name}<br />{view.contact.phone}<br />{view.contact.email}</dd></div>
+              <div><dt className="text-xs text-muted">Customer</dt><dd>{view.contact.name}<br /><a className="text-brand" href={`tel:${view.contact.phone}`}>{view.contact.phone}</a><br />{view.contact.email}</dd></div>
+              <div><dt className="text-xs text-muted">Assigned agent</dt><dd>{view.monitoring?.agentName ? <>{view.monitoring.agentName}<br />{view.monitoring.agentPhone}<br />{view.monitoring.agentEmail}</> : "Not assigned yet"}</dd></div>
               <div><dt className="text-xs text-muted">Event</dt><dd>{formatDate(view.event.date)} · {view.event.guests} guests<br />{view.event.venue}, {view.event.city}</dd></div>
               {view.event.notes && <div className="sm:col-span-2"><dt className="text-xs text-muted">Notes</dt><dd>{view.event.notes}</dd></div>}
             </dl>

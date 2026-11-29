@@ -1,6 +1,6 @@
 "use client";
 
-import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
+import { getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
 import { getStorage, type FirebaseStorage } from "firebase/storage";
 import { firebaseClientConfig, isFirebaseClientConfigured } from "../config";
@@ -10,7 +10,10 @@ let app: FirebaseApp | null = null;
 export function getFirebaseApp(): FirebaseApp | null {
   if (!isFirebaseClientConfigured) return null;
   if (app) return app;
-  app = getApps().length ? getApp() : initializeApp(firebaseClientConfig);
+  // Look for the default app by name: the admin panel's live connection creates a second, named app
+  // ("muhurto-admin"), and on a fresh load of an admin page that one can exist first. Asking for "any app"
+  // then wrongly tried the default app before it existed, which crashed every admin page on refresh.
+  app = getApps().find((a) => a.name === "[DEFAULT]") ?? initializeApp(firebaseClientConfig);
   return app;
 }
 
