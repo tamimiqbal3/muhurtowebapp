@@ -22,7 +22,7 @@ const FACE = "/mascot/mehu-bee-face.webp";
 
 type Reaction =
   | "boop" | "eyePoke" | "giggle" | "surprised" | "dizzy" | "wink" | "shy" | "tickle" | "jump" | "honey" | "dance"
-  | "sneeze" | "spin" | "fly" | "love" | "pet" | "annoyed" | "wake";
+  | "sneeze" | "spin" | "fly" | "love" | "pet" | "annoyed" | "wake" | "flip";
 type Particle = "hearts" | "stars" | "sparkles" | "notes" | "drops" | "pollen" | "text";
 
 const HEAD_TAPS: Reaction[] = ["giggle", "surprised", "dizzy", "wink", "shy", "love"];
@@ -47,10 +47,11 @@ const LINES: Record<Reaction, [string, string][]> = {
   pet: [["Mmm... that feels nice", "আহ... আরাম লাগছে"], ["More pats please!", "আরও আদর করো!"]],
   annoyed: [["Easy, easy!", "আস্তে, আস্তে!"], ["Hey, gently please!", "এই, একটু আস্তে!"]],
   wake: [["Huh?! I'm awake! I'm awake!", "অ্যাঁ?! আমি জেগে আছি!"]],
+  flip: [["Whoaaa... I'm upside down!", "ওরে বাবা... আমি উল্টে গেছি!"], ["Too much spinning! Help!", "এত ঘোরালে! বাঁচাও!"]],
 };
 const PARTICLE: Partial<Record<Reaction, Particle>> = {
   boop: "sparkles", giggle: "text", surprised: "text", dizzy: "stars", shy: "hearts", tickle: "text", jump: "sparkles", honey: "drops",
-  dance: "notes", sneeze: "pollen", spin: "stars", fly: "sparkles", love: "hearts", pet: "hearts", annoyed: "text", wake: "text",
+  dance: "notes", sneeze: "pollen", spin: "stars", fly: "sparkles", love: "hearts", pet: "hearts", annoyed: "text", wake: "text", flip: "stars",
 };
 const PARTICLE_TEXT: Partial<Record<Reaction, string>> = { giggle: "hi", tickle: "ha", surprised: "!", annoyed: "!!", wake: "?!" };
 
@@ -99,6 +100,7 @@ const SOUND: Partial<Record<Reaction | "enter" | "yawn", () => void>> = {
   pet: () => tone(330, 0.7, { to: 300, type: "triangle", vol: 0.06 }),
   annoyed: () => tone(200, 0.35, { type: "square", vol: 0.05 }),
   wake: () => tone(200, 0.2, { to: 900, type: "square", vol: 0.05 }),
+  flip: () => { tone(700, 1.1, { to: 180, type: "sawtooth", vol: 0.035 }); tone(220, 0.25, { at: 1.05, to: 120, type: "square", vol: 0.06 }); },
   yawn: () => tone(500, 1.2, { to: 220, vol: 0.05 }),
 };
 
@@ -169,6 +171,8 @@ function Stage({ onClose }: { onClose: () => void }) {
   const lastActive = useRef(Date.now());
   const lastPointer = useRef(0);
   const hasPointer = useRef(false);
+  const flipDir = useRef(1);
+  const reactRef = useRef<((r: Reaction) => Promise<void>) | null>(null);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const drag = useRef<{ x: number; y: number; dist: number; petted: boolean; dir: number } | null>(null);
   const sleepingRef = useRef(false);
@@ -225,7 +229,33 @@ function Stage({ onClose }: { onClose: () => void }) {
   // Eye contact: wherever the cursor or finger goes on the page, the eyes go there first and the head
   // turns to follow — continuously, every frame, with soft spring lag like a real head.
   useEffect(() => {
+    // Circle detector: adds up how far the cursor has travelled around the bee's face. Going back the other
+    // way cancels it out, and a pause resets it — so only three real full circles (either direction) count.
+    const circle = { total: 0, last: null as number | null, at: 0 };
     const onPtr = (e: PointerEvent) => {
+      const el = artRef.current;
+      if (el && ready && !busy.current && !sleepingRef.current) {
+        const b = el.getBoundingClientRect();
+        const cx = b.left + b.width * 0.455, cy = b.top + b.height * 0.39;
+        const dx = e.clientX - cx, dy = e.clientY - cy;
+        const now = performance.now();
+        if (now - circle.at > 1200) { circle.total = 0; circle.last = null; }
+        circle.at = now;
+        if (Math.hypot(dx, dy) > b.width * 0.12) { // too close to the centre = jitter, not a circle
+          const a = Math.atan2(dy, dx);
+          if (circle.last !== null) {
+            let d = a - circle.last;
+            if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI;
+            circle.total += d;
+            if (Math.abs(circle.total) >= 6 * Math.PI) {
+              flipDir.current = Math.sign(circle.total);
+              circle.total = 0; circle.last = null;
+              void reactRef.current?.("flip");
+            }
+          }
+          circle.last = a;
+        } else circle.last = null;
+      } else { circle.total = 0; circle.last = null; }
       pointer.current = { x: e.clientX, y: e.clientY };
       lastPointer.current = Date.now();
       lastActive.current = Date.now(); // someone is moving around — stay awake and keep watching
@@ -432,6 +462,42 @@ function Stage({ onClose }: { onClose: () => void }) {
       for (let i = 0; i < 5; i++) { set({ headRot: i % 2 ? 8 : -8 }); await sleep(90); }
       await sleep(500);
     },
+    flip: async () => {
+      // Dizzy from the circles → head swirls → tumbles over upside down → hangs there 2 s → rights itself.
+      const dir = flipDir.current || 1;
+      const r = R();
+      set({ turnX: 0, turnY: 0, lookX: 0, lookY: 0, squint: 0.2, wide: 0.4, brow: 0.6, mouthOpen: 0.35, smile: -0.2 });
+      for (let i = 0; i < 6; i++) { // eyes roll round and the head wobbles with the spin
+        const a = (i / 6) * Math.PI * 2 * dir;
+        set({ lookX: Math.cos(a) * 0.9, lookY: Math.sin(a) * 0.9, headRot: Math.cos(a) * 10, headX: Math.cos(a) * 6, headY: Math.sin(a) * 5 });
+        await sleep(110);
+      }
+      set({ headRot: 16 * dir, headX: 10 * dir, squash: 0.45, mouthOpen: 0.8, wide: 1, brow: 1 }); R()?.flick(10);
+      await sleep(160);
+      if (r) r.wingSpeed = 1;
+      set({ squash: -0.35, headRot: 0, headX: 0, headY: 0 });
+      await move.start({ rotate: [0, 205 * dir, 180 * dir], y: [0, -70, -20], transition: { duration: 0.85, times: [0, 0.75, 1], ease: "easeInOut" } });
+      // upside down for 2 seconds: dazed, eyes wandering, little dangling wobble
+      if (r) r.wingSpeed = 0.4;
+      set({ squash: 0.25, squint: 0, wide: 0.6, mouthOpen: 0.5, smile: -0.3, brow: 0.8 }); R()?.flick(8);
+      setBurst({ kind: "stars", key: Date.now() });
+      void move.start({ rotate: [180 * dir, 186 * dir, 174 * dir, 183 * dir, 180 * dir], transition: { duration: 2, ease: "easeInOut" } });
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 4 * dir;
+        set({ lookX: Math.cos(a) * 0.7, lookY: Math.sin(a) * 0.7, headRot: Math.sin(a) * 4 });
+        if (i === 3) { set({ blinkL: 1, blinkR: 1 }); await sleep(180); set({ blinkL: 0, blinkR: 0 }); await sleep(70); }
+        else await sleep(250);
+      }
+      // rights itself, continuing the same way round, and lands with a squash
+      set({ squash: -0.4, mouthOpen: 0.4, wide: 0.8, lookX: 0, lookY: 0, headRot: 0 });
+      if (r) r.wingSpeed = 1;
+      await move.start({ rotate: [180 * dir, 360 * dir], y: [-20, -60, 0], transition: { duration: 0.8, ease: [0.45, 0, 0.3, 1] } });
+      void move.start({ rotate: 0, y: 0, transition: { duration: 0 } });
+      set({ squash: 0.6, mouthOpen: 0.2, smile: 0.4, wide: 0, brow: 0 }); R()?.flick(6); await sleep(140);
+      set({ squash: 0 });
+      for (let i = 0; i < 4; i++) { set({ headRot: i % 2 ? 5 : -5 }); await sleep(110); } // shakes off the dizziness
+      if (r) r.wingSpeed = 0.15;
+    },
     wake: async () => {
       sleepingRef.current = false; setSleeping(false);
       const r = R(); if (r) { r.breath = 1; r.breathRate = 1.6; r.wingSpeed = 1; }
@@ -459,6 +525,7 @@ function Stage({ onClose }: { onClose: () => void }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [play, say]);
+  useEffect(() => { reactRef.current = react; }, [react]);
 
   /* ── input ──────────────────────────────────────────────────────────── */
   const artPoint = (cx: number, cy: number) => {
