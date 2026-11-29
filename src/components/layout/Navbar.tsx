@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ShoppingBag, User, LogOut, LayoutDashboard, Shield, Radar, ChevronDown, LayoutGrid, CalendarPlus, X } from "lucide-react";
+import { ShoppingBag, User, LogOut, LayoutDashboard, Radar, ChevronDown, LayoutGrid, CalendarPlus, X } from "lucide-react";
 import { LogoMark, Wordmark } from "./Logo";
 import { ButtonLink } from "../ui/Button";
 import { useAuth } from "../auth/AuthProvider";
@@ -131,7 +131,6 @@ export function Navbar() {
                         <MenuLink href="/my-bookings" icon={<ShoppingBag className="h-4 w-4" />}>{t("My bookings")}</MenuLink>
                         <MenuLink href="/dashboard/profile" icon={<User className="h-4 w-4" />}>{t("Profile")}</MenuLink>
                         {(user.role === "agent" || user.role === "admin") && <MenuLink href="/agent" icon={<Radar className="h-4 w-4" />}>{t("Agent workspace")}</MenuLink>}
-                        {user.role === "admin" && <MenuLink href="/admin" icon={<Shield className="h-4 w-4" />}>{t("Admin")}</MenuLink>}
                         <button onClick={() => void signOut()} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-danger hover:bg-sand"><LogOut className="h-4 w-4" /> {t("Sign out")}</button>
                       </motion.div>
                     )}
@@ -194,7 +193,6 @@ export function Navbar() {
                   <div className="grid grid-cols-2 gap-3">
                     <ButtonLink href="/dashboard" variant="light">{t("Dashboard")}</ButtonLink>
                     <button onClick={() => void signOut()} className="h-11 rounded-full border border-white/20 text-sm font-semibold text-paper">{t("Sign out")}</button>
-                    {user.role === "admin" && <ButtonLink href="/admin" variant="light">{t("Admin")}</ButtonLink>}
                     {(user.role === "agent" || user.role === "admin") && <ButtonLink href="/agent" variant="light">{t("Agent workspace")}</ButtonLink>}
                   </div>
                 ) : (
