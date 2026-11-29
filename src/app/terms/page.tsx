@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/layout/PageHero";
-import { Notice } from "@/components/ui/misc";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,7 +30,6 @@ export default async function TermsPage() {
     <>
       <PageHero crumbs={[{ label: t("Home"), href: "/" }, { label: t("Terms & Conditions") }]} title={t("Terms & Conditions")} />
       <article className="container-x max-w-3xl space-y-6 pt-12 text-ink-soft [&_h2]:mt-10 [&_h2]:text-3xl [&_h2]:text-ink">
-        <Notice tone="warning">{t("Template for review — have these terms checked by a qualified lawyer before launch.")}</Notice>
         {(lang === "bn" ? BN : EN).map(([h, p]) => (
           <section key={h}><h2>{h}</h2><p className="mt-3">{p}</p></section>
         ))}

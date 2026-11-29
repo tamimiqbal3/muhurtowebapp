@@ -595,8 +595,6 @@ export const BN: Record<string, string> = {
   "Tap to pick": "নির্বাচন করুন",
   "Tap what you want": "যা চান নির্বাচন করুন",
   "Tell us why you'd like to cancel": "কেন বাতিল করতে চান জানান",
-  "Template for review — have these terms checked by a qualified lawyer before launch.": "পর্যালোচনার জন্য টেমপ্লেট — লঞ্চের আগে একজন যোগ্য আইনজীবী দিয়ে এই শর্তাবলি যাচাই করুন।",
-  "Template for review — have this policy checked by a qualified lawyer against Bangladeshi law before launch.": "পর্যালোচনার জন্য টেমপ্লেট — লঞ্চের আগে বাংলাদেশি আইন অনুযায়ী একজন যোগ্য আইনজীবী দিয়ে এই নীতি যাচাই করুন।",
   "Terms & Conditions": "শর্তাবলি",
   "Testimonials": "প্রশংসাপত্র",
   "Thank you — our team will get back to you within one working day.": "ধন্যবাদ — আমাদের দল এক কর্মদিবসের মধ্যে আপনার সাথে যোগাযোগ করবে।",
