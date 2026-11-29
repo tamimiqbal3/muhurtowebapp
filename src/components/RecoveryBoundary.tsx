@@ -16,16 +16,25 @@ export function reportClientError(error: unknown) {
   }
 }
 
+const isNextSignal = (error: unknown) => {
+  const d = (error as { digest?: unknown } | null)?.digest;
+  const m = (error as { message?: unknown } | null)?.message;
+  return (typeof d === "string" && /^(NEXT_|BAILOUT_TO_CLIENT_SIDE_RENDERING|DYNAMIC_SERVER_USAGE)/.test(d)) || (typeof m === "string" && /^(NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK)/.test(m));
+};
+
 /**
  * Last line of defence for the whole site: if anything fails while a page loads, the page simply loads
  * again (once). If it still fails, visitors see a calm message with a Reload button — no technical text.
  */
 export class RecoveryBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
-  static getDerivedStateFromError() {
+  static getDerivedStateFromError(error: unknown) {
+    // Next.js signals (redirect, not found, client-side render bailout) are not failures: pass them on.
+    if (isNextSignal(error)) throw error;
     return { failed: true };
   }
   componentDidCatch(error: unknown) {
+    if (isNextSignal(error)) return;
     console.error(error);
     reportClientError(error);
     // A saved copy from an older version can break a page: drop it, then load fresh from the server.
