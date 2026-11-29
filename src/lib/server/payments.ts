@@ -32,7 +32,7 @@ export function sslcommerzConfig() {
   };
 }
 
-type Tx = import("@/lib/firebase/rtdb-store").Transaction;
+type Tx = import("firebase-admin/firestore").Transaction;
 
 /** Next invoice number (INV-YEAR-00001), reserved inside the caller's transaction. */
 async function nextInvoiceNo(db: ReturnType<typeof adminDb>, tx: Tx): Promise<string> {
