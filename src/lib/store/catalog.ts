@@ -116,7 +116,7 @@ const listeners = new Set<() => void>();
  * all of its admin edits, but any built-in item still showing a stock (Pexels) photo is moved to the
  * current photo, so replaced or broken images never get stuck. Photos an admin uploaded are untouched.
  */
-const MEDIA_VERSION = 10;
+const MEDIA_VERSION = 11;
 const isStock = (src?: string) => !src || src.includes("images.pexels.com") || src.includes("upload.wikimedia.org");
 
 function addNewItems(stored: Partial<CatalogData> & { mediaVersion?: number }) {

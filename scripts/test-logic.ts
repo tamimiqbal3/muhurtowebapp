@@ -50,6 +50,15 @@ test("only seating and food are per guest; everything else is per event", () => 
   assert.equal(migrated.services![0].minQuantity, 1);
 });
 
+test("saved catalogues get the matching built-in photos; admin uploads are kept", () => {
+  const cam = SERVICES.find((x) => x.subcategorySlug === "photography-videography")!;
+  const stale = { ...cam, images: [{ src: "https://images.pexels.com/photos/1/x.jpeg", alt: "decor" }] };
+  const own = { ...SERVICES[1], images: [{ src: "https://firebasestorage.googleapis.com/x.jpg", alt: "mine" }] };
+  const out = applyReleases({ services: [stale, own] }, 10, { categories: CATEGORIES, services: SERVICES, vendors: [] });
+  assert.deepEqual(out.services![0].images, cam.images);
+  assert.equal(out.services![1].images[0].alt, "mine");
+});
+
 test("exact category names and subsections", () => {
   assert.deepEqual(CATEGORIES.map((c) => c.name), ["Wedding", "Birthday", "Corporate Events", "Family Events", "Food & Culinary"]);
   assert.deepEqual(CATEGORIES[0].subcategories.map((s) => s.name), ["Decor", "Sitting Area", "Lighting", "Photography and Videography", "Photo Booths", "Sound"]);

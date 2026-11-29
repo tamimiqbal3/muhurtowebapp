@@ -5,7 +5,10 @@ import type { Category, Service, Vendor } from "../lib/types";
  * receives that release's new and updated items, so every device shows the full food counter.
  * Ids listed but missing from the built-in catalogue are removed (they were replaced).
  */
-type Release = { version: number; services: string[]; vendors: string[]; fix?: (s: Service) => Service };
+type Release = { version: number; services: string[]; vendors: string[]; fix?: (s: Service) => Service; syncPhotos?: boolean };
+
+/** Built-in stock photos (not the admin's own uploads), which releases may refresh. */
+const isStock = (src?: string) => !src || src.includes("images.pexels.com") || src.includes("upload.wikimedia.org");
 
 const OLD_DESC_EN = "Priced for every 50 guests and delivered by a verified Dhaka partner. Setup, on-site coordination and teardown are included.";
 const OLD_DESC_BN = "প্রতি ৫০ জন অতিথির জন্য মূল্য নির্ধারিত; ঢাকার যাচাইকৃত পার্টনার সেবাটি প্রদান করবে। সেটআপ, অনুষ্ঠানস্থলে সমন্বয় ও গুছিয়ে নেওয়া অন্তর্ভুক্ত।";
@@ -45,6 +48,14 @@ export const RELEASES: Release[] = [
           }
         : x.unit === "event" && x.minQuantity !== 1 ? { ...x, minQuantity: 1 } : x,
   },
+  {
+    // Every built-in service and category shows the photo that matches its name (cameras for photography,
+    // fairy lights for lighting…). Photos uploaded by the admin are never replaced.
+    version: 11,
+    services: [],
+    vendors: [],
+    syncPhotos: true,
+  },
 ];
 
 export const CATALOG_RELEASE = Math.max(...RELEASES.map((r) => r.version));
@@ -71,6 +82,10 @@ export function applyReleases<T extends Catalogue>(data: T, from: number, seed: 
         services.splice(last >= 0 ? last + 1 : services.length, 0, fresh);
       }
       if (rel.fix) services = services.map((x) => (x && typeof x === "object" ? rel.fix!(x) : x));
+      if (rel.syncPhotos) services = services.map((x) => {
+        const fresh = x && seedSvc.get(x.id);
+        return fresh && (x.images ?? []).every((i) => isStock(i?.src)) ? { ...x, images: fresh.images } : x;
+      });
     }
     if (vendors) {
       const have = new Set(vendors.map((x) => x.id));
@@ -78,9 +93,11 @@ export function applyReleases<T extends Catalogue>(data: T, from: number, seed: 
     }
   }
   // New sections (e.g. Traditional Bangla, Chinese, Juices & Drinks) join their category, in built-in order.
-  const categories = data.categories?.map((c) => {
-    const ref = seed.categories.find((x) => x.slug === c.slug);
-    if (!ref) return c;
+  const photos = pending.some((r) => r.syncPhotos);
+  const categories = data.categories?.map((c0) => {
+    const ref = seed.categories.find((x) => x.slug === c0.slug);
+    if (!ref) return c0;
+    const c = photos ? { ...c0, hero: isStock(c0.hero?.src) ? ref.hero : c0.hero, card: isStock(c0.card?.src) ? ref.card : c0.card } : c0;
     const have = new Set(c.subcategories.map((x) => x.slug));
     const missing = ref.subcategories.filter((x) => !have.has(x.slug));
     if (!missing.length) return c;
