@@ -59,7 +59,7 @@ export async function requirePageRole(roles: Role[], next: string): Promise<Sess
 
 /** For route handlers. */
 export async function requireApiUser(): Promise<SessionUser> {
-  if (!isAdminConfigured()) throw new ApiError(503, "Accounts are not available yet: Firebase is not configured on the server.");
+  if (!isAdminConfigured()) throw new ApiError(503, "Sign-in is temporarily unavailable. Please try again shortly.");
   const user = await getSessionUser();
   if (!user) throw new ApiError(401, "Please sign in to continue.");
   return user;

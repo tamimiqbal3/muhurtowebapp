@@ -6,6 +6,7 @@ import { SiteChrome } from "@/components/layout/SiteChrome";
 import { FirebaseAnalytics } from "@/components/analytics/FirebaseAnalytics";
 import { PlanDrawer } from "@/components/plan/PlanDrawer";
 import { Providers } from "@/components/Providers";
+import { RecoveryBoundary } from "@/components/RecoveryBoundary";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { SITE_URL } from "@/lib/config";
@@ -46,12 +47,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <link rel="dns-prefetch" href="https://videos.pexels.com" />
       </head>
       <body>
-        <Providers lang={lang}>
-          <FirebaseAnalytics />
-          <SiteChrome header={<Navbar />} footer={<Footer />} drawer={<PlanDrawer />}>
-            {children}
-          </SiteChrome>
-        </Providers>
+        <RecoveryBoundary>
+          <Providers lang={lang}>
+            <FirebaseAnalytics />
+            <SiteChrome header={<Navbar />} footer={<Footer />} drawer={<PlanDrawer />}>
+              {children}
+            </SiteChrome>
+          </Providers>
+        </RecoveryBoundary>
       </body>
     </html>
   );

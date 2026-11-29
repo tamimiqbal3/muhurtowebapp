@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3, CalendarRange, CreditCard, FileText, Layers, LayoutTemplate, LogOut, MapPin, Menu, Package, Star, Store, Users, Wallet, X, ExternalLink, Upload,
@@ -14,7 +14,7 @@ import { getCatalogSnapshot, importLocalEdits, isCloudMode, localEditsBeforeFire
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: BarChart3 },
   { href: "/admin/bookings", label: "Bookings & orders", icon: CalendarRange },
-  { href: "/admin/payments", label: "Payments", icon: CreditCard },
+  { href: "/admin/payment", label: "Payments", icon: CreditCard },
   { href: "/admin/categories", label: "Categories", icon: Layers },
   { href: "/admin/services", label: "Services & packages", icon: Package },
   { href: "/admin/vendors", label: "Vendors", icon: Store },
@@ -26,7 +26,7 @@ const NAV = [
   { href: "/admin/payment-methods", label: "Payment methods", icon: Wallet },
 ];
 
-/** Where admin changes are saved: Firebase (live for everyone) or this browser only. */
+/** A quiet save status for admins — plain words only, never backend or database details. */
 function CloudBar() {
   const c = useCloudStatus();
   const [local, setLocal] = useState<boolean>(false);
@@ -36,53 +36,20 @@ function CloudBar() {
     // Offer the one-time import only if this browser really has edits that differ from what is live.
     setLocal(Boolean(d && d.updatedAt && JSON.stringify(d.services.map((x) => x.id)) + d.updatedAt !== JSON.stringify(getCatalogSnapshot().services.map((x) => x.id)) + getCatalogSnapshot().updatedAt));
   }, [c.mode]);
-  if (c.mode === "unknown") return null;
-  if (c.mode === "local") return <SetupHelp />;
+  if (c.mode !== "cloud" || (!c.saving && !c.error && !local)) return null;
   return (
     <div className="mb-4 space-y-2">
-      <p className={cn("flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-xs", c.error ? "border-danger/30 bg-danger/10" : "border-success/30 bg-success/10")}>
-        <span className={cn("h-2 w-2 rounded-full", c.error ? "bg-danger" : c.saving ? "animate-pulse bg-warning" : "bg-success")} />
-        {c.error ? <span><strong>Not saved:</strong> {c.error}</span>
-          : c.saving ? <span>Saving to Firebase…</span>
-          : <span><strong>Connected to Firebase{c.live ? " · live sync on" : ""}.</strong> {c.live ? "Every change appears instantly on all devices." : "Changes go live for every visitor within a few seconds."}{c.empty && " The live site shows the original catalogue until your first save."}</span>}
-      </p>
-      {local && (
-        <p className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand/30 bg-brand/5 px-3 py-2 text-xs">
-          <span>This browser has catalogue edits from before Firebase was connected.</span>
-          <button className="rounded-full bg-brand px-3 py-1.5 font-semibold text-paper" onClick={() => { if (confirm("Replace the live Firebase catalogue with this browser's earlier edits?")) { importLocalEdits(); setLocal(false); } }}>Copy them to Firebase</button>
+      {(c.saving > 0 || c.error) && (
+        <p className={cn("flex items-center gap-2 rounded-xl border px-3 py-2 text-xs", c.error ? "border-danger/30 bg-danger/10" : "border-line bg-paper")}>
+          <span className={cn("h-2 w-2 rounded-full", c.error ? "bg-danger" : "animate-pulse bg-warning")} />
+          {c.error ? "Your last change could not be saved. Please try again." : "Saving…"}
         </p>
       )}
-    </div>
-  );
-}
-
-type Health = { configured: boolean; environment: string; project?: string | null; databaseURL?: string; instances?: string[] | string | null; found: Record<string, boolean>; problems: string[]; database: { ok: boolean; message?: string; raw?: string } };
-
-/** Pinpoints why the server can't reach Firebase Realtime Database, with the exact fix. */
-function SetupHelp() {
-  const [h, setH] = useState<Health | null>(null);
-  useEffect(() => { fetch("/api/site/health", { cache: "no-store" }).then((r) => r.json()).then(setH).catch(() => undefined); }, []);
-  const reasons = h ? [...h.problems, ...(h.configured && !h.database?.ok && h.database?.message ? [h.database.message] : [])] : [];
-  const keyMissing = h ? !h.configured : false;
-  return (
-    <div className="mb-4 rounded-xl border border-warning/40 bg-warning/10 p-4 text-xs text-ink">
-      <p><strong>Not connected to Firebase yet</strong> — changes are saved in this browser only.</p>
-      {h?.configured && h.database?.ok && <p className="mt-2">The server can reach Realtime Database now — reload this page.</p>}
-      {reasons.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5 font-medium">{reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
-      {h && (
-        <div className="mt-2 space-y-1 text-ink-soft">
-          <p>Server sees ({h.environment}): {Object.entries(h.found).map(([k, v]) => `${k} ${v ? "✓" : "—"}`).join(" · ")}</p>
-          {h.configured && <p>Project <strong>{h.project}</strong> · using Realtime Database <strong>{h.databaseURL}</strong></p>}
-          {h.configured && h.instances != null && <p>Databases in this project: {Array.isArray(h.instances) ? (h.instances.length ? h.instances.join(", ") : "none found") : h.instances}</p>}
-          {h.database?.raw && <p className="break-all font-mono text-[0.65rem]">Firebase says: {h.database.raw}</p>}
-        </div>
-      )}
-      {keyMissing && (
-        <ol className="mt-3 list-decimal space-y-1 pl-5 text-ink-soft">
-          <li>Firebase console → Project settings → <strong>Service accounts</strong> → <strong>Generate new private key</strong> (downloads a .json file).</li>
-          <li>Vercel → your project → Settings → <strong>Environment Variables</strong> → add <code>FIREBASE_SERVICE_ACCOUNT</code> and paste the <em>entire</em> contents of that .json file. Tick <strong>Production</strong>.</li>
-          <li>Vercel → Deployments → ⋯ on the latest → <strong>Redeploy</strong>.</li>
-        </ol>
+      {local && (
+        <p className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand/30 bg-brand/5 px-3 py-2 text-xs">
+          <span>This device has earlier catalogue edits that are not on the live site.</span>
+          <button className="rounded-full bg-brand px-3 py-1.5 font-semibold text-paper" onClick={() => { if (confirm("Replace the live catalogue with this device's earlier edits?")) { importLocalEdits(); setLocal(false); } }}>Publish them</button>
+        </p>
       )}
     </div>
   );
@@ -91,14 +58,12 @@ function SetupHelp() {
 /** The independent admin panel frame: sidebar, top bar, sign-out. */
 export function AdminFrame({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
   const active = (href: string) => (href === "/admin" ? path === "/admin" : path?.startsWith(href));
   async function logout() {
     await fetch("/api/admin-auth/logout", { method: "POST" });
-    router.replace("/admin/login");
-    router.refresh();
+    window.location.assign("/login?as=admin");
   }
   const nav = (
     <nav className="flex flex-col gap-1 p-3" aria-label="Admin">

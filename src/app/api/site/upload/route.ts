@@ -12,7 +12,7 @@ const TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 /** Admin image upload → Firebase Storage. Returns a permanent public URL. */
 export const POST = handle(async (req: Request) => {
   if (!(await isAdminRequest())) throw new ApiError(401, "Your admin session has ended. Please sign in again.");
-  if (!isAdminConfigured()) throw new ApiError(503, "Firebase server access is not set up yet.");
+  if (!isAdminConfigured()) throw new ApiError(503, "This service is temporarily unavailable. Please try again shortly.");
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File)) throw new ApiError(400, "No image received.");

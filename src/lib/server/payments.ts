@@ -76,10 +76,10 @@ export async function placeOrder(bookingId: string, user: SessionUser, methodId:
     createPendingAssignment(tx, confirmed);
     writeEventUpdate(db, { bookingId, authorId: "system", authorName: "MUHURTO", type: "system", visibility: "customer", message: `Order confirmed. Payment method: ${method.name}. Our team will contact you.` }, tx);
     writeNotification(db, { userId: booking.customerId, title: "Order confirmed", body: `Booking ${booking.code} is confirmed. Our team will contact you.`, link: `/booking/${bookingId}` }, tx);
-    writeNotification(db, { userId: "admins", title: "New order", body: `${booking.code} · ${method.name} · contact the customer to collect payment.`, link: "/admin/payments" }, tx);
+    writeNotification(db, { userId: "admins", title: "New order", body: `${booking.code} · ${method.name} · contact the customer to collect payment.`, link: "/admin/payment" }, tx);
     return { booking, payment };
   });
-  await pushAdminEvent({ type: "payment", title: `New order · ${booking.code}`, body: `${method.name} · ${booking.contact?.name ?? ""} · ${booking.contact?.phone ?? ""}`, link: "/admin/payments", amount: payment.amount });
+  await pushAdminEvent({ type: "payment", title: `New order · ${booking.code}`, body: `${method.name} · ${booking.contact?.name ?? ""} · ${booking.contact?.phone ?? ""}`, link: "/admin/payment", amount: payment.amount });
   return { paymentId: payment.id };
 }
 
@@ -284,7 +284,7 @@ export async function finalizePayment(valId: string, tranId: string): Promise<Fi
     if (booking.paymentStatus === "paid") {
       // A second successful payment for the same booking: never apply it twice.
       tx.update(pRef, { ...gatewayFields, status: "duplicate_refund_required" });
-      writeNotification(db, { userId: "admins", title: "Duplicate payment — refund required", body: `Booking ${booking.code} received a second payment (${tranId}).`, link: "/admin/payments" }, tx);
+      writeNotification(db, { userId: "admins", title: "Duplicate payment — refund required", body: `Booking ${booking.code} received a second payment (${tranId}).`, link: "/admin/payment" }, tx);
       return { ok: true, bookingId: booking.id, duplicate: true };
     }
     // Sequential invoice number per year: INV-2026-00001, INV-2026-00002, …
@@ -303,7 +303,7 @@ export async function finalizePayment(valId: string, tranId: string): Promise<Fi
     return { ok: true, bookingId: booking.id };
   });
 
-  if (outcome.ok && !outcome.duplicate) await pushAdminEvent({ type: "payment", title: `Payment received · ${payment.bookingCode}`, body: `${(v.card_type || payment.preferredMethod || "Online payment")}`, link: "/admin/payments", amount: payment.amount });
+  if (outcome.ok && !outcome.duplicate) await pushAdminEvent({ type: "payment", title: `Payment received · ${payment.bookingCode}`, body: `${(v.card_type || payment.preferredMethod || "Online payment")}`, link: "/admin/payment", amount: payment.amount });
 
   if (outcome.ok && !outcome.duplicate && process.env.AUTO_ASSIGN_MONITORING_AGENT === "true") {
     try {

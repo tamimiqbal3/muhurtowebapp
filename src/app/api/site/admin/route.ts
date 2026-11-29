@@ -11,7 +11,7 @@ export const maxDuration = 60;
 /** Admin changes to the catalogue and site content. Every request is checked against the admin session. */
 export const POST = handle(async (req: Request) => {
   if (!(await isAdminRequest())) throw new ApiError(401, "Your admin session has ended. Please sign in again.");
-  if (!isAdminConfigured()) throw new ApiError(503, "Firebase server access is not set up yet.");
+  if (!isAdminConfigured()) throw new ApiError(503, "This service is temporarily unavailable. Please try again shortly.");
   const b = await readJson<Record<string, unknown>>(req);
   const collection = b.collection as SiteCollection;
   const needCollection = () => { if (!SITE_COLLECTIONS.includes(collection)) throw new ApiError(400, "Unknown collection."); };

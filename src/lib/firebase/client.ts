@@ -99,7 +99,7 @@ export async function getAdminRealtimeDb() {
   const auth = getAuth(adminApp);
   if (!auth.currentUser) {
     const res = await fetch("/api/site/admin-token", { method: "POST", credentials: "same-origin" });
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Could not connect the admin panel to Firebase.");
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Live updates are unavailable right now.");
     const { token } = await res.json();
     const { signInWithCustomToken } = await import("firebase/auth");
     await signInWithCustomToken(auth, token);

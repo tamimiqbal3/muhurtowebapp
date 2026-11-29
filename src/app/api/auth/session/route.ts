@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 /** Exchanges a fresh Firebase ID token for an httpOnly session cookie. */
 export const POST = handle(async (req: Request) => {
-  if (!isAdminConfigured()) return fail(503, "Accounts are not available yet: Firebase Admin is not configured on the server.");
+  if (!isAdminConfigured()) return fail(503, "Sign-in is temporarily unavailable. Please try again shortly.");
   if (!rateLimit(`session:${clientIp(req)}`, 20, 60_000)) return fail(429, "Too many attempts. Please wait a minute.");
   const body = await readJson<{ idToken?: string; name?: string; phone?: string }>(req);
   if (!body.idToken) return fail(400, "Missing token.");

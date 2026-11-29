@@ -44,8 +44,8 @@ function friendlyAuthError(err: unknown): string {
     "auth/too-many-requests": "Too many attempts. Please wait a moment and try again.",
     "auth/popup-closed-by-user": "The sign-in window was closed before finishing.",
     "auth/network-request-failed": "Network error. Check your connection and try again.",
-    "auth/operation-not-allowed": "This sign-in method is not enabled yet in Firebase (Authentication → Sign-in method).",
-    "auth/unauthorized-domain": "This website's domain is not authorised for sign-in yet (Firebase → Authentication → Settings → Authorized domains).",
+    "auth/operation-not-allowed": "This sign-in method is not available right now.",
+    "auth/unauthorized-domain": "Sign-in is not available on this address right now.",
     "auth/popup-blocked": "Your browser blocked the Google sign-in window. Please allow pop-ups and try again.",
     "auth/account-exists-with-different-credential": "This email is already registered with a different sign-in method.",
   };

@@ -120,7 +120,7 @@ If none is available the provider's name is shown as plain text — logos are ne
 
 ## Admin panel
 
-Independent of the customer site at **`/admin`** (own sign-in at `/admin/login`, no customer header or footer). Every admin page is verified on the server; the default account's password is stored only as a one-way verifier. Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` on Vercel to replace the built-in account.
+Independent of the customer site at **`/admin`** (admin sign-in at `/login` → Admin tab, no customer header or footer). Every admin page has its own URL (`/admin`, `/admin/payment`, `/admin/bookings`, …) and stays on that page when refreshed. Every admin page is verified on the server; the default account's password is stored only as a one-way verifier. Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` on Vercel to replace the built-in account.
 
 Sections: dashboard (revenue, bookings, average order, revenue by category, top services), bookings & orders (status, details, invoices), payments, categories & subcategories, services & packages (prices, images, descriptions, add-ons, visibility), vendors, Dhaka locations, customers, reviews, website content (homepage text, contact, social links, slider speed, support team, bank-transfer text) and payment methods (enable, order, upload official logos).
 

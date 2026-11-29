@@ -9,10 +9,11 @@ import { NextResponse, type NextRequest } from "next/server";
 export function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
   if (path.startsWith("/admin")) {
-    if (path === "/admin/login" || req.cookies.get("muhurto_admin")?.value) return NextResponse.next();
+    if (req.cookies.get("muhurto_admin")?.value) return NextResponse.next();
+    // Not signed in: admin sign-in at /login, then straight back to this exact admin page.
     const url = req.nextUrl.clone();
-    url.pathname = "/admin/login";
-    url.search = "";
+    url.pathname = "/login";
+    url.search = `?as=admin&next=${encodeURIComponent(path)}`;
     return NextResponse.redirect(url);
   }
   const hasSession = Boolean(req.cookies.get("__session")?.value);

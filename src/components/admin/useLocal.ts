@@ -25,7 +25,7 @@ export function useLocalOps() {
         setState({ bookings: demoBookings(), payments: localPayments(), users: localUsers(), ready: true, cloud: false, error: null });
         return;
       }
-      throw new Error(body.error || "Could not load data from Firebase.");
+      throw new Error(body.error || "Could not load the latest data. Please try again.");
     } catch (e) {
       setState((s) => ({ ...s, ready: true, error: (e as Error).message }));
     }

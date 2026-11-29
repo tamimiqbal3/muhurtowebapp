@@ -266,11 +266,11 @@ function send(body: Record<string, unknown>, onDone?: (res: Record<string, unkno
     try {
       const res = await fetch("/api/site/admin", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) });
       const out = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-      if (!res.ok) throw new Error(typeof out.error === "string" ? out.error : "Could not save to Firebase.");
+      if (!res.ok) throw new Error(typeof out.error === "string" ? out.error : "Your change could not be saved. Please try again.");
       onDone?.(out);
       setCloud({ saving: cloud.saving - 1, lastSavedAt: new Date().toISOString(), empty: false });
     } catch (e) {
-      setCloud({ saving: cloud.saving - 1, error: (e as Error).message || "Could not save to Firebase." });
+      setCloud({ saving: cloud.saving - 1, error: (e as Error).message || "Your change could not be saved. Please try again." });
       void syncFromServer(); // show what is really stored
     }
     if (cloud.saving === 0) {

@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  */
 export const POST = handle(async () => {
   if (!(await isAdminRequest())) throw new ApiError(401, "Admin session required.");
-  if (!isAdminConfigured()) throw new ApiError(503, "Firebase server access is not set up yet.");
+  if (!isAdminConfigured()) throw new ApiError(503, "This service is temporarily unavailable. Please try again shortly.");
   const token = await adminAuth().createCustomToken("muhurto-admin", { admin: true });
   return NextResponse.json({ token }, { headers: { "Cache-Control": "no-store" } });
 });
