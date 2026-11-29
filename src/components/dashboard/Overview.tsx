@@ -59,7 +59,7 @@ export function Overview() {
                   </div>
                   <p className="mt-1 text-sm text-ink-soft">{formatDate(b.event.date, undefined, lang)} · {cityName(b.event.city, lang)}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {b.paymentStatus === "paid" ? <MonitoringBadge status={b.monitoring.status} /> : <Badge tone="warning">{t("Awaiting payment")}</Badge>}
+                    {b.status !== "pending_payment" ? <MonitoringBadge status={b.monitoring.status} /> : <Badge tone="warning">{t("Awaiting payment")}</Badge>}
                     {b.monitoring.agentName && <span className="text-xs text-ink-soft">{t("Agent: {name}", { name: b.monitoring.agentName })}</span>}
                   </div>
                 </Link>

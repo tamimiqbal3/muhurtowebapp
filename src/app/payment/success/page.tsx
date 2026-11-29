@@ -11,7 +11,7 @@ import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
-  return { title: t("Payment successful"), robots: { index: false } };
+  return { title: t("Order confirmed"), robots: { index: false } };
 }
 export const dynamic = "force-dynamic";
 
@@ -22,6 +22,23 @@ export default async function PaymentSuccess({ searchParams }: { searchParams: P
   const user = await requirePageUser(`/payment/success?booking=${id ?? ""}`);
   const booking = await loadBookingOr404(id, user);
   const paid = booking.paymentStatus === "paid";
+  if (!paid && booking.status !== "pending_payment") {
+    // Pay Now order: confirmed straight away, our team follows up for the payment.
+    return (
+      <div className="container-x py-24 lg:py-36">
+        <div className="card mx-auto max-w-2xl p-8 text-center sm:p-12">
+          <CheckCircle2 className="mx-auto h-14 w-14 text-success" />
+          <h1 className="mt-6 text-4xl sm:text-5xl">{t("Order confirmed")}</h1>
+          <p className="mt-5 text-ink-soft">{t("Booking {code} for {date} is confirmed. Total {amount}.", { code: booking.code, date: formatDate(booking.event.date, undefined, lang), amount: formatBDT(booking.pricing.total) })}</p>
+          <p className="mt-6 rounded-2xl bg-sand p-5 text-lg font-semibold">{t("Our team will contact you.")}</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <ButtonLink href={`/booking/${booking.id}`} variant="accent">{t("Track your event")}</ButtonLink>
+            <ButtonLink href="/dashboard" variant="outline">{t("Go to dashboard")}</ButtonLink>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container-x py-24 lg:py-36">

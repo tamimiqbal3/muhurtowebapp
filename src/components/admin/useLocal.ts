@@ -61,5 +61,11 @@ export function useLocalOps() {
     await reload();
   }, [state.cloud, reload]);
 
-  return { ...state, reload, setBookingStatus, deleteBooking };
+  const markReceived = useCallback(async (paymentId: string, reference: string) => {
+    const res = await fetch("/api/site/ops", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "markReceived", paymentId, reference }) });
+    if (!res.ok) alert((await res.json().catch(() => ({}))).error || "Could not update the payment.");
+    await reload();
+  }, [reload]);
+
+  return { ...state, reload, setBookingStatus, deleteBooking, markReceived };
 }

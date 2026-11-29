@@ -174,11 +174,14 @@ export interface LocalPayment {
   cardType: string;
   bankTranId: string;
   valId: string;
-  status: "paid" | "failed" | "cancelled";
+  status: "paid" | "failed" | "cancelled" | "awaiting_collection";
   sandbox: boolean;
   paidAt: string;
   invoiceNo: string;
   support: { name: string; email: string; phone: string };
+  customerPhone?: string;
+  customerEmail?: string;
+  direct?: boolean;
 }
 
 export function localPayments(): LocalPayment[] {

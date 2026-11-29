@@ -27,8 +27,8 @@ export function MonitoringPanel({ booking, assignment, updates }: { booking: Boo
           <h2 className="text-3xl">{t("Event monitoring")}</h2>
           <MonitoringBadge status={booking.monitoring?.status ?? "not_started"} />
         </div>
-        {booking.paymentStatus !== "paid" ? (
-          <p className="mt-3 text-sm text-ink-soft">{t("A Monitoring Agent is assigned after your payment is verified. They will coordinate every vendor so you don't have to.")}</p>
+        {booking.status === "pending_payment" ? (
+          <p className="mt-3 text-sm text-ink-soft">{t("A Monitoring Agent is assigned after you confirm your order. They will coordinate every vendor so you don't have to.")}</p>
         ) : agentAssigned ? (
           <div className="mt-5 flex items-center gap-4 rounded-2xl bg-sand/70 p-4">
             <span className="grid h-12 w-12 place-items-center rounded-full bg-ink text-paper"><UserRoundCheck className="h-5 w-5" /></span>

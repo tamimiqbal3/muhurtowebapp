@@ -1,21 +1,17 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/server/auth";
 import { handle, readJson } from "@/lib/server/api";
-import { initPayment, sslcommerzConfig } from "@/lib/server/payments";
+import { placeOrder } from "@/lib/server/payments";
 import { str } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const cfg = sslcommerzConfig();
-  return NextResponse.json({ configured: cfg.configured, sandbox: cfg.sandbox });
-}
-
+/** Pay Now: confirms the order with the chosen payment method and logs it for the admin panel. */
 export const POST = handle(async (req: Request) => {
   const user = await requireApiUser();
   const body = await readJson(req);
   const bookingId = str(body.bookingId, "Booking", { max: 64 });
-  const method = typeof body.method === "string" ? body.method.slice(0, 20) : null;
-  const { url } = await initPayment(bookingId, user, method, new URL(req.url).origin);
-  return NextResponse.json({ url });
+  const method = str(body.method, "Payment method", { max: 20 });
+  const { paymentId } = await placeOrder(bookingId, user, method);
+  return NextResponse.json({ ok: true, bookingId, paymentId });
 });

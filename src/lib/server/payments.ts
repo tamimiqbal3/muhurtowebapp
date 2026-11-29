@@ -32,6 +32,87 @@ export function sslcommerzConfig() {
   };
 }
 
+/**
+ * Pay Now: the customer picks bKash, Nagad, a card or a bank and presses Pay Now. No gateway page opens.
+ * The order is confirmed straight away, the payment is logged in Admin → Payments with the chosen method
+ * as "awaiting collection", and our team contacts the customer. When the money arrives the admin presses
+ * "Mark as received", which issues the invoice.
+ */
+export async function placeOrder(bookingId: string, user: SessionUser, methodId: string): Promise<{ paymentId: string }> {
+  const method = getPaymentMethod(methodId);
+  if (!method) throw new ApiError(400, "Please choose a payment method.");
+  const settings = await readSettings();
+  if (!settings.payments.enabled.includes(method.id)) throw new ApiError(400, "This payment method is not available right now.");
+  const db = adminDb();
+  const bRef = db.collection(COL.bookings).doc(bookingId);
+  const { booking, payment } = await db.runTransaction(async (tx) => {
+    const bSnap = await tx.get(bRef);
+    if (!bSnap.exists) throw new ApiError(404, "Booking not found.");
+    const booking = bSnap.data() as Booking;
+    if (booking.customerId !== user.uid) throw new ApiError(404, "Booking not found.");
+    if (booking.status !== "pending_payment") throw new ApiError(409, "This order is already confirmed.");
+    const now = new Date().toISOString();
+    const pRef = db.collection(COL.payments).doc();
+    const payment: PaymentRecord = {
+      id: pRef.id,
+      bookingId,
+      bookingCode: booking.code,
+      customerId: user.uid,
+      gateway: "direct",
+      mode: "live",
+      amount: booking.pricing.total,
+      breakdown: booking.pricing,
+      status: "awaiting_collection",
+      preferredMethod: method.id,
+      customerName: booking.contact?.name ?? "",
+      customerPhone: booking.contact?.phone ?? "",
+      customerEmail: booking.contact?.email ?? "",
+      createdAt: now,
+      updatedAt: now,
+    };
+    tx.set(pRef, payment);
+    const confirmed: Booking = { ...booking, status: "confirmed", paymentStatus: "unpaid", monitoring: { status: "pending_assignment", agentId: null, agentName: null, agentPhone: null }, updatedAt: now };
+    tx.update(bRef, { status: "confirmed", paymentStatus: "unpaid", monitoring: confirmed.monitoring, updatedAt: now });
+    createPendingAssignment(tx, confirmed);
+    writeEventUpdate(db, { bookingId, authorId: "system", authorName: "MUHURTO", type: "system", visibility: "customer", message: `Order confirmed. Payment method: ${method.name}. Our team will contact you.` }, tx);
+    writeNotification(db, { userId: booking.customerId, title: "Order confirmed", body: `Booking ${booking.code} is confirmed. Our team will contact you.`, link: `/booking/${bookingId}` }, tx);
+    writeNotification(db, { userId: "admins", title: "New order", body: `${booking.code} · ${method.name} · contact the customer to collect payment.`, link: "/admin/payments" }, tx);
+    return { booking, payment };
+  });
+  await pushAdminEvent({ type: "payment", title: `New order · ${booking.code}`, body: `${method.name} · ${booking.contact?.name ?? ""} · ${booking.contact?.phone ?? ""}`, link: "/admin/payments", amount: payment.amount });
+  return { paymentId: payment.id };
+}
+
+/** Admin: the money for a Pay Now order has arrived. Marks it paid and issues the invoice. */
+export async function markPaymentReceived(paymentId: string, reference = ""): Promise<void> {
+  const db = adminDb();
+  const pRef = db.collection(COL.payments).doc(paymentId);
+  const settings = await readSettings();
+  const team = settings.supportTeam;
+  const support = team[Math.floor(Math.random() * team.length)] ?? { name: "MUHURTO Support", email: settings.contact.email, phone: settings.contact.phone };
+  await db.runTransaction(async (tx) => {
+    const counterRef = db.collection("counters").doc("invoices");
+    const [pSnap, counter] = await Promise.all([tx.get(pRef), tx.get(counterRef)]);
+    if (!pSnap.exists) throw new ApiError(404, "Payment not found.");
+    const p = pSnap.data() as PaymentRecord;
+    if (p.status === "paid") return;
+    if (p.status !== "awaiting_collection") throw new ApiError(409, "This payment cannot be marked as received.");
+    const bRef = db.collection(COL.bookings).doc(p.bookingId);
+    const bSnap = await tx.get(bRef);
+    const now = new Date().toISOString();
+    const year = new Date(now).getFullYear();
+    const c = counter.data() as { year?: number; next?: number } | undefined;
+    const seq = c?.year === year ? (c.next ?? 1) : 1;
+    tx.set(counterRef, { year, next: seq + 1 });
+    const invoiceNo = `INV-${year}-${String(seq).padStart(5, "0")}`;
+    tx.update(pRef, { status: "paid", paidAt: now, invoiceNo, bankTranId: reference.slice(0, 80) || null, support: { name: support.name, email: support.email, phone: support.phone }, updatedAt: now });
+    if (bSnap.exists) {
+      tx.update(bRef, { paymentStatus: "paid", paidAt: now, updatedAt: now });
+      writeNotification(db, { userId: p.customerId, title: "Payment received", body: `Thank you. Payment for ${p.bookingCode} has been received.`, link: `/invoice/${p.bookingId}` }, tx);
+    }
+  });
+}
+
 /** Starts an SSLCommerz session for a booking and returns the hosted payment page URL. */
 export async function initPayment(bookingId: string, user: SessionUser, methodId: string | null = null, origin: string = SITE_URL): Promise<{ url: string; paymentId: string }> {
   if (getPaymentMethod(methodId)?.kind === "bank") throw new ApiError(400, "Bank transfers are arranged by our team — choose another method to pay online.");

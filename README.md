@@ -100,13 +100,10 @@ Documents reference each other by ID (`booking.customerId`, `service.vendorId`, 
 
 ## Payments (SSLCOMMERZ) & invoices
 
-Checkout flow: **select a payment method → Confirm payment → the payment opens directly in that provider → payment recorded → visible in Admin → Payments.**
+Checkout flow: **choose a payment method (logo + name) → Pay Now → order confirmed → "Our team will contact you."** No gateway page opens and the customer enters no extra details.
 
-- `POST /api/payments/init` reserves a payment record in Realtime Database and opens SSLCOMMERZ with the chosen method pre-selected (`multi_card_name`), so the customer goes straight to bKash, Nagad, the card form or their bank — no extra page on our site.
-- SSLCOMMERZ reports back to `/api/payments/sslcommerz/success|fail|cancel` and, server-to-server, to `/api/payments/sslcommerz/ipn` (sent automatically with each payment, so a payment is recorded even if the customer closes the browser). Every payment is re-validated with SSLCOMMERZ before the booking is confirmed.
-- A confirmed payment appears in **Admin → Payments** with method, amount, bank transaction ID and invoice number, and pops up live in the admin alerts. A formal invoice is issued at `/invoice/[bookingId]`.
-- Without live SSLCOMMERZ credentials online payment is shown as "being set up" — customers never see a test page and no test payment can appear as paid.
-- To take real payments set `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` (your live store) on Vercel and redeploy.
+- `POST /api/payments/init` confirms the booking and logs the order in Realtime Database with the chosen method, status "To collect".
+- The order appears instantly in **Admin → Payments** (live alert) with the customer's name, phone, email, method and amount. When the money arrives, press **Mark as received** (optionally with the transaction ID); that issues the invoice at `/invoice/[bookingId]`.
 - Prices are per 50 guests (`unit: "per50"`): a line is billed per started block of 50 guests. A 2% platform fee is added once.
 
 ### Payment methods & logos

@@ -6,7 +6,7 @@ import type { Booking, PaymentRecord, UserProfile } from "../types";
 export interface PaymentView {
   id: string; bookingId: string; bookingCode: string; customerId: string; customerName: string;
   amount: number; method: string; cardType: string; bankTranId: string; valId: string;
-  status: string; sandbox: boolean; paidAt: string; invoiceNo: string;
+  status: string; sandbox: boolean; paidAt: string; invoiceNo: string; customerPhone: string; customerEmail: string; direct: boolean;
   support: { name: string; email: string; phone: string };
 }
 
@@ -14,8 +14,9 @@ export function toPaymentView(p: PaymentRecord): PaymentView {
   return {
     id: p.id, bookingId: p.bookingId, bookingCode: p.bookingCode, customerId: p.customerId, customerName: p.customerName ?? "",
     amount: p.amount, method: p.preferredMethod ?? "", cardType: p.cardType ?? "", bankTranId: p.bankTranId ?? "", valId: p.valId ?? "",
-    status: p.status, sandbox: p.mode === "sandbox", paidAt: p.paidAt ?? p.updatedAt, invoiceNo: p.invoiceNo ?? "",
+    status: p.status, sandbox: p.mode === "sandbox", paidAt: p.paidAt ?? p.createdAt ?? p.updatedAt, invoiceNo: p.invoiceNo ?? "",
     support: p.support ?? { name: "MUHURTO Support", email: "", phone: "" },
+    customerPhone: p.customerPhone ?? "", customerEmail: p.customerEmail ?? "", direct: p.gateway === "direct",
   };
 }
 

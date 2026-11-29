@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Lock } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CheckCircle2 } from "lucide-react";
 import type { Booking } from "@/lib/types";
 import { formatBDT } from "@/lib/format";
 import { Button } from "../ui/Button";
@@ -9,22 +10,25 @@ import { Notice, Spinner } from "../ui/misc";
 import { useLang } from "../i18n/LanguageProvider";
 import { useSiteSettings } from "../SiteSettingsProvider";
 import { PaymentMethodPicker } from "../payments/PaymentMethodPicker";
+import { PaymentLogo } from "../payments/PaymentLogo";
 import { getPaymentMethod, type PaymentMethodId } from "@/data/payments";
 
 /**
- * Select a method → Confirm payment. The payment is opened directly in the chosen provider (bKash, Nagad,
- * card…), recorded on our server, confirmed with SSLCOMMERZ and shown in the admin panel automatically.
+ * Select a payment method → Pay Now → order confirmed. No gateway page and no extra details:
+ * the order and the chosen method go straight to Admin → Payments and our team contacts the customer.
  */
 export function PayButton({ booking }: { booking: Booking }) {
   const { t, lang } = useLang();
-  const { bankTransfer, payments } = useSiteSettings();
+  const router = useRouter();
+  const { payments } = useSiteSettings();
   const [method, setMethod] = useState<PaymentMethodId | null>(null);
   const chosen = method ?? payments.enabled[0] ?? null;
+  const selected = getPaymentMethod(chosen);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isBank = getPaymentMethod(chosen)?.kind === "bank";
 
-  async function pay() {
+  async function payNow() {
+    if (!chosen) return;
     setError(null);
     setBusy(true);
     try {
@@ -34,26 +38,34 @@ export function PayButton({ booking }: { booking: Booking }) {
         credentials: "same-origin",
         body: JSON.stringify({ bookingId: booking.id, method: chosen }),
       });
-      const data = await res.json();
-      if (!res.ok || !data.url) throw new Error(data.error ?? "Could not start payment.");
-      window.location.assign(data.url);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Could not confirm the order.");
+      router.push(`/payment/success?booking=${booking.id}`);
     } catch (e) {
-      setError(t(e instanceof Error ? e.message : "Could not start payment."));
+      setError(t(e instanceof Error ? e.message : "Could not confirm the order."));
       setBusy(false);
     }
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PaymentMethodPicker value={chosen} onChange={setMethod} />
-      {isBank && <Notice tone="info" title={t("Pay by bank transfer")}>{lang === "bn" ? bankTransfer.instructionsBn : bankTransfer.instructions}</Notice>}
-      {error && <Notice tone="warning">{error}</Notice>}
-      {!isBank && (
-        <Button variant="accent" size="lg" className="w-full" disabled={busy || !chosen} onClick={pay}>
-          {busy ? <Spinner /> : <><Lock className="h-4 w-4" /> {t("Confirm payment · {amount}", { amount: formatBDT(booking.pricing.total) })}</>}
-        </Button>
+      {selected && (
+        <div className="flex items-center gap-4 rounded-2xl border border-brand/40 bg-paper p-4">
+          <div className="grid h-14 w-20 shrink-0 place-items-center rounded-xl border border-line bg-paper px-2">
+            <PaymentLogo method={selected} size="lg" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-muted">{t("Paying with")}</p>
+            <p className="truncate text-lg font-semibold">{lang === "bn" ? selected.nameBn : selected.name}</p>
+          </div>
+          <CheckCircle2 className="h-6 w-6 shrink-0 text-brand" />
+        </div>
       )}
-      <p className="text-center text-xs text-muted">{t("Secured by SSLCOMMERZ. MUHURTO never sees your card number or wallet PIN.")}</p>
+      {error && <Notice tone="warning">{error}</Notice>}
+      <Button variant="accent" size="lg" className="w-full" disabled={busy || !chosen} onClick={payNow}>
+        {busy ? <Spinner /> : t("Pay Now · {amount}", { amount: formatBDT(booking.pricing.total) })}
+      </Button>
     </div>
   );
 }

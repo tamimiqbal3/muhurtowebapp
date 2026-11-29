@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { isAdminConfigured } from "@/lib/firebase/admin";
 import { requirePageUser } from "@/lib/server/auth";
 import { loadBookingOr404 } from "@/lib/server/page-data";
-import { sslcommerzConfig } from "@/lib/server/payments";
 import { PageHero } from "@/components/layout/PageHero";
 import { FirebaseSetupNotice } from "@/components/ui/SetupNotice";
 import { LiveCheckout } from "@/components/booking/LiveCheckout";
@@ -16,19 +15,18 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const { t } = await getT();
   const { booking: id } = await searchParams;
   const hero = (code?: string) => (
-    <PageHero crumbs={[{ label: t("Home"), href: "/" }, { label: t("My bookings"), href: "/my-bookings" }, { label: t("Checkout") }]} eyebrow={code ? t("Step 2 of 2 · Booking {code}", { code }) : t("Step 2 of 2")} title={t("Confirm & pay")} description={t("Review the final breakdown, choose mobile banking, a card or internet banking, and pay securely through SSLCOMMERZ.")} />
+    <PageHero crumbs={[{ label: t("Home"), href: "/" }, { label: t("My bookings"), href: "/my-bookings" }, { label: t("Checkout") }]} eyebrow={code ? t("Step 2 of 2 · Booking {code}", { code }) : t("Step 2 of 2")} title={t("Confirm & pay")} description={t("Review the final breakdown, choose your payment method and press Pay Now.")} />
   );
   if (!isAdminConfigured()) {
     return <FirebaseSetupNotice feature="Payments" />;
   }
   const user = await requirePageUser(`/checkout?booking=${id ?? ""}`);
   const booking = await loadBookingOr404(id, user);
-  if (booking.paymentStatus === "paid") redirect(`/booking/${booking.id}`);
-  const cfg = sslcommerzConfig();
+  if (booking.status !== "pending_payment") redirect(`/booking/${booking.id}`);
   return (
     <>
       {hero(booking.code)}
-      <div className="container-x pt-10"><LiveCheckout booking={booking} gatewayConfigured={cfg.configured} sandbox={cfg.sandbox} /></div>
+      <div className="container-x pt-10"><LiveCheckout booking={booking} /></div>
     </>
   );
 }

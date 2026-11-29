@@ -164,6 +164,15 @@
   .field {
     @apply w-full rounded-xl border border-line bg-paper px-4 py-3 text-[0.95rem] text-ink placeholder:text-muted/70 transition focus:border-ink/40 focus:outline-none focus:ring-4 focus:ring-ink/5 disabled:opacity-60;
   }
+  .field-invalid,
+  .field-invalid:focus {
+    border-color: var(--color-danger);
+    box-shadow: 0 0 0 4px rgb(198 40 40 / 0.12);
+  }
+  .field-error {
+    @apply mt-1.5 block text-xs font-medium;
+    color: var(--color-danger);
+  }
   .label {
     @apply mb-1.5 block text-xs font-semibold tracking-wide text-ink-soft;
   }

@@ -196,14 +196,15 @@ export interface Booking {
   paidAt?: string;
 }
 
-export type PaymentRecordStatus = "initiated" | "paid" | "failed" | "cancelled" | "superseded" | "duplicate_refund_required";
+/** "awaiting_collection": order confirmed with Pay Now, our team collects the payment and marks it received. */
+export type PaymentRecordStatus = "initiated" | "awaiting_collection" | "paid" | "failed" | "cancelled" | "superseded" | "duplicate_refund_required";
 
 export interface PaymentRecord {
   id: string; // also used as SSLCommerz tran_id
   bookingId: string;
   bookingCode: string;
   customerId: string;
-  gateway: "sslcommerz";
+  gateway: "sslcommerz" | "direct";
   mode: "sandbox" | "live";
   amount: number;
   breakdown: PriceBreakdown;
@@ -222,6 +223,8 @@ export interface PaymentRecord {
   /** Support person shown on the invoice (picked at random from the support team). */
   support?: { name: string; email: string; phone: string };
   customerName?: string;
+  customerPhone?: string;
+  customerEmail?: string;
 }
 
 /* ─── Customisation ──────────────────────────────────────────────────── */

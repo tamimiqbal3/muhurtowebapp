@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/server/auth";
 import { adminDb, COL, isAdminConfigured } from "@/lib/firebase/admin";
 import { isAdminRequest } from "@/lib/server/admin-auth";
 import { listOps } from "@/lib/server/ops";
+import { markPaymentReceived } from "@/lib/server/payments";
 
 export const dynamic = "force-dynamic";
 
@@ -38,5 +39,15 @@ export const DELETE = handle(async (req: Request) => {
   const id = new URL(req.url).searchParams.get("id") ?? "";
   if (!/^[\w-]{1,64}$/.test(id)) throw new ApiError(400, "Unknown booking.");
   await adminDb().collection(COL.bookings).doc(id).delete();
+  return NextResponse.json({ ok: true });
+});
+
+/** Mark a Pay Now order's payment as received (issues the invoice). */
+export const POST = handle(async (req: Request) => {
+  await guard();
+  if (!isAdminConfigured()) throw new ApiError(503, "Firebase server access is not set up yet.");
+  const b = await readJson<{ action?: string; paymentId?: string; reference?: string }>(req);
+  if (b.action !== "markReceived" || !b.paymentId || !/^[\w-]{1,64}$/.test(b.paymentId)) throw new ApiError(400, "Unknown payment.");
+  await markPaymentReceived(b.paymentId, typeof b.reference === "string" ? b.reference : "");
   return NextResponse.json({ ok: true });
 });
