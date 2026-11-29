@@ -9,10 +9,10 @@ import { useT } from "../i18n/LanguageProvider";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** Opens Mehu Bee (the planning assistant) from anywhere: dispatch this event, or link to /event-planner. */
+/** Opens Muhu Bee (the planning assistant) from anywhere: dispatch this event, or link to /event-planner. */
 export const openShubho = () => window.dispatchEvent(new Event("shubho:open"));
 
-/** Floating chat launcher + window for Mehu Bee, the planning assistant. No pop-ups: the greeting appears only inside the chat. */
+/** Floating chat launcher + window for Muhu Bee, the planning assistant. No pop-ups: the greeting appears only inside the chat. */
 export function ChatWidget() {
   const t = useT();
   const path = usePathname();
@@ -59,7 +59,7 @@ export function ChatWidget() {
       {mounted && (
         <motion.div
           role="dialog"
-          aria-label={t("Mehu Bee — event planning assistant")}
+          aria-label={t("Muhu Bee — event planning assistant")}
           aria-hidden={!open}
           initial={{ opacity: 0, y: 24, scale: 0.96, visibility: "hidden" }}
           animate={open ? { opacity: 1, y: 0, scale: 1, visibility: "visible" } : { opacity: 0, y: 24, scale: 0.96, transitionEnd: { visibility: "hidden" } }}
@@ -76,8 +76,8 @@ export function ChatWidget() {
           onClick={() => { setMounted(true); setOpen((o) => !o); }}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          aria-label={open ? t("Close chat") : t("Open Mehu Bee, your event planning assistant")}
-          title={open ? undefined : t("Mehu Bee · Event planning assistant")}
+          aria-label={open ? t("Close chat") : t("Open Muhu Bee, your event planning assistant")}
+          title={open ? undefined : t("Muhu Bee · Event planning assistant")}
           aria-expanded={open}
           className={`relative grid h-14 w-14 place-items-center rounded-full bg-[linear-gradient(135deg,#015fff,#00befe)] text-paper shadow-[0_18px_40px_-12px_rgb(1_95_255/.7)] `}
         >

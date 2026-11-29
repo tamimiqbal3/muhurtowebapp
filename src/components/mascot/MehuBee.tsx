@@ -9,13 +9,13 @@ import { openShubho } from "../planner/ChatWidget";
 import { ART_H, ART_W, BeeRig, EYES, type Param } from "./beeRig";
 
 /*
- * Mehu Bee — the living mascot. The character art is a deformable mesh (see beeRig.ts): its eyes really
+ * Muhu Bee — the living mascot. The character art is a deformable mesh (see beeRig.ts): its eyes really
  * close, look and widen, the mouth opens and smiles, the head turns on its neck, the body squashes and
  * stretches with spring physics, the antennae wobble and the wing beats. Reactions are choreographed
  * like character animation: anticipation → action → follow-through → settle.
  */
 
-export const NAME = { en: "Mehu Bee", bn: "মেহু বি" };
+export const NAME = { en: "Muhu Bee", bn: "মুহু বি" };
 const BODY = "/mascot/mehu-bee-body.webp";
 const WING = "/mascot/mehu-bee-wing.webp";
 const FACE = "/mascot/mehu-bee-face.webp";
@@ -583,7 +583,7 @@ function Stage({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** The homepage button that brings Mehu Bee to life. */
+/** The homepage button that brings Muhu Bee to life. */
 export function MehuBeeButton({ className = "" }: { className?: string }) {
   const { lang } = useLang();
   const [open, setOpen] = useState(false);

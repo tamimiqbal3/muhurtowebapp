@@ -1,5 +1,5 @@
 /*
- * Mehu Bee rig — Live2D-style mesh deformation of the character art.
+ * Muhu Bee rig — Live2D-style mesh deformation of the character art.
  *
  * The body art (640×855) is drawn as a fine WebGL triangle mesh. Every frame each vertex is moved by a
  * set of smooth deformers (eyes close/widen/look, brows, mouth open/smile/frown, cheeks, springy
