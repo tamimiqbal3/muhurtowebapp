@@ -4,7 +4,7 @@ import { IMG } from "./images";
 /*
  * MUHURTO launch catalogue — Dhaka only.
  * Food and seating are priced per person (unit "guest"): 120 guests = 120 × the listed price.
- * Everything else is priced for 50 guests (unit "per50"): 120 guests is billed as 3 × the listed price.
+ * Everything else (decor, lighting, photography, sound, entertainment…) is priced per event (unit "event"): one flat price, never multiplied by guests.
  * Price levels follow published Dhaka market ranges (catering ≈ Tk650–4,000 per person, decor packages from
  * Tk7,000, photography packages from Tk30,000 per event) and are kept at the affordable end.
  * Admins can edit, add or remove any item from Admin → Services.
@@ -45,8 +45,8 @@ type Row = [
   tags: string[], featured?: boolean, vendor?: string,
 ];
 
-const DESC_EN = "Priced for every 50 guests and delivered by a verified Dhaka partner. Setup, on-site coordination and teardown are included.";
-const DESC_BN = "প্রতি ৫০ জন অতিথির জন্য মূল্য নির্ধারিত; ঢাকার যাচাইকৃত পার্টনার সেবাটি প্রদান করবে। সেটআপ, অনুষ্ঠানস্থলে সমন্বয় ও গুছিয়ে নেওয়া অন্তর্ভুক্ত।";
+export const DESC_EN = "One price for your whole event, delivered by a verified Dhaka partner. Setup, on-site coordination and teardown are included.";
+export const DESC_BN = "পুরো অনুষ্ঠানের জন্য একটি মূল্য; ঢাকার যাচাইকৃত পার্টনার সেবাটি প্রদান করবে। সেটআপ, অনুষ্ঠানস্থলে সমন্বয় ও গুছিয়ে নেওয়া অন্তর্ভুক্ত।";
 
 const DESC_PP_EN = "Priced per person and delivered by a verified Dhaka partner. Setup, on-site coordination and teardown are included.";
 const DESC_PP_BN = "জনপ্রতি মূল্য নির্ধারিত; ঢাকার যাচাইকৃত পার্টনার সেবাটি প্রদান করবে। সেটআপ, অনুষ্ঠানস্থলে সমন্বয় ও গুছিয়ে নেওয়া অন্তর্ভুক্ত।";
@@ -75,7 +75,7 @@ function build(cat: string, rows: Row[], seed: number): Service[] {
     id, categorySlug: cat, subcategorySlug: sub,
     name, nameBn, shortDescription: short, shortDescriptionBn: shortBn,
     description: `${short} ${tail.en}`, descriptionBn: `${shortBn} ${tail.bn}`,
-    startingPrice: person ? pp(price) : price, unit: person ? ("guest" as const) : ("per50" as const), minQuantity: person ? 25 : 50,
+    startingPrice: person ? pp(price) : price, unit: person ? ("guest" as const) : ("event" as const), minQuantity: person ? 25 : 1,
     vendorId, city: "Dhaka", serviceAreas: DHAKA_AREAS,
     images: [image],
     options: (OPTS[sub] ?? []).map(([oid, label, labelBn, priceDelta]) => ({ id: oid, label, labelBn, priceDelta: person ? pp(priceDelta) : priceDelta })),

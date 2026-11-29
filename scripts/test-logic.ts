@@ -7,6 +7,7 @@ import { VENDORS, getVendor } from "../src/data/vendors";
 import { REVIEWS } from "../src/data/content";
 import { computeBreakdown, priceItems, suggestedQuantity } from "../src/lib/pricing";
 import { searchServices } from "../src/lib/search";
+import { applyReleases } from "../src/data/releases";
 import { parseRequirementsFallback, parseBudget, parseDate } from "../src/lib/planner/parse";
 import { recommendByRules } from "../src/lib/planner/recommend";
 
@@ -26,7 +27,7 @@ const svc = (id: string) => SERVICES.find((s) => s.id === id);
 console.log("Seed data");
 test("per-event items are always exactly 1 event; per-person follows guests", () => {
   // An admin-made "per event" service that kept a minimum of 50 from "per 50 guests".
-  const ev = { ...SERVICES.find((x) => x.unit === "per50")!, id: "flat-test", unit: "event" as const, minQuantity: 50 };
+  const ev = { ...SERVICES.find((x) => x.unit === "event")!, id: "flat-test", minQuantity: 50 };
   const pp = SERVICES.find((x) => x.unit === "guest")!;
   const all = [...SERVICES, ev];
   const r = priceItems([{ serviceId: ev.id, quantity: 50, optionIds: [] }, { serviceId: pp.id, quantity: 50, optionIds: [] }], (id) => all.find((x) => x.id === id), getVendor);
@@ -35,6 +36,18 @@ test("per-event items are always exactly 1 event; per-person follows guests", ()
   assert.equal(e.lineTotal, ev.startingPrice);
   assert.equal(suggestedQuantity(ev, 300), 1);
   assert.equal(r.lines.find((l) => l.serviceId === pp.id)!.quantity, Math.max(pp.minQuantity, 50));
+});
+
+test("only seating and food are per guest; everything else is per event", () => {
+  for (const x of SERVICES) {
+    const perGuest = x.categorySlug === "food-culinary" || x.subcategorySlug === "sitting-area" || x.subcategorySlug === "seating";
+    assert.equal(x.unit, perGuest ? "guest" : "event", `${x.id} has unit ${x.unit}`);
+    if (x.unit === "event") assert.equal(x.minQuantity, 1);
+  }
+  const old = { ...SERVICES.find((x) => x.unit === "event")!, unit: "per50" as const, minQuantity: 50 };
+  const migrated = applyReleases({ services: [old] }, 9, { categories: CATEGORIES, services: SERVICES, vendors: [] });
+  assert.equal(migrated.services![0].unit, "event");
+  assert.equal(migrated.services![0].minQuantity, 1);
 });
 
 test("exact category names and subsections", () => {
@@ -94,18 +107,18 @@ test("prices from catalogue, ignores client prices, enforces min qty & options",
   assert.equal(r.lines.length, 2);
   assert.equal(r.lines[0].unitPrice, 32000 + 4000);
   assert.deepEqual(r.lines[0].optionIds, ["fresh-flowers"]);
-  assert.equal(r.lines[0].quantity, 50, "min 50 guests enforced");
+  assert.equal(r.lines[0].quantity, 1, "per event: always one event");
   assert.equal(r.lines[1].quantity, 25, "min quantity enforced");
   assert.equal(r.pricing.subtotal, 36000 + 700 * 25);
   assert.equal(r.pricing.platformFee, Math.round(r.pricing.subtotal * 0.02));
   assert.equal(r.errors.length, 1);
 });
-test("per-50-guest pricing: quantity is the guest count, billed in blocks of 50", () => {
+test("per-guest items follow the guest count; per-event items are one flat price", () => {
   assert.equal(suggestedQuantity(svc("food-cha-milk")!, 400), 400);
   assert.equal(priceItems([{ serviceId: "food-platter-kacchi", quantity: 120, optionIds: [] }], svc, getVendor).lines[0].lineTotal, 700 * 120, "per person");
-  assert.equal(suggestedQuantity(svc("wed-decor-rajkiya")!, 40), 50);
+  assert.equal(suggestedQuantity(svc("wed-decor-rajkiya")!, 400), 1);
   const r = priceItems([{ serviceId: "wed-decor-rajkiya", quantity: 120, optionIds: [] }], svc, getVendor);
-  assert.equal(r.lines[0].lineTotal, 32000 * 3, "120 guests = 3 blocks");
+  assert.equal(r.lines[0].lineTotal, 32000, "decor is per event, not per guest");
 });
 test("every subcategory has at least five items, all in Dhaka", () => {
   for (const c of CATEGORIES) for (const sub of c.subcategories) {

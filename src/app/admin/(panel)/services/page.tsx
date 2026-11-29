@@ -9,7 +9,7 @@ import type { CustomizationOption, PriceUnit, Service } from "@/lib/types";
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
 function blank(cat: string, sub: string, vendor: string): Service {
-  return { id: "", categorySlug: cat, subcategorySlug: sub, name: "", nameBn: "", shortDescription: "", shortDescriptionBn: "", description: "", descriptionBn: "", startingPrice: 5000, unit: "per50", minQuantity: 50, vendorId: vendor, city: "Dhaka", serviceAreas: ["Dhaka"], images: [], options: [], themes: [], includes: [], includesBn: [], rating: 4.8, reviewCount: 0, tags: [], featured: false, active: true, isDemo: false };
+  return { id: "", categorySlug: cat, subcategorySlug: sub, name: "", nameBn: "", shortDescription: "", shortDescriptionBn: "", description: "", descriptionBn: "", startingPrice: 5000, unit: "event", minQuantity: 1, vendorId: vendor, city: "Dhaka", serviceAreas: ["Dhaka"], images: [], options: [], themes: [], includes: [], includesBn: [], rating: 4.8, reviewCount: 0, tags: [], featured: false, active: true, isDemo: false };
 }
 
 export default function AdminServices() {
@@ -87,7 +87,7 @@ export default function AdminServices() {
               <Field label="Name (English)"><input className="field" value={edit.s.name} onChange={(e) => setS({ name: e.target.value })} /></Field>
               <Field label="Name (Bangla)"><input className="field" value={edit.s.nameBn ?? ""} onChange={(e) => setS({ nameBn: e.target.value })} /></Field>
               <Field label="Price (৳)"><input className="field" type="number" min={1} value={edit.s.startingPrice} onChange={(e) => setS({ startingPrice: Math.max(0, Number(e.target.value)) })} /></Field>
-              <Field label="Pricing basis"><select className="field" value={edit.s.unit} onChange={(e) => setS({ unit: e.target.value as PriceUnit })}><option value="guest">Per person</option><option value="per50">Per 50 guests</option><option value="event">Per event (flat)</option></select></Field>
+              <Field label="Pricing basis"><select className="field" value={edit.s.unit} onChange={(e) => setS({ unit: e.target.value as PriceUnit })}><option value="event">Per event</option><option value="guest">Per person</option>{edit.s.unit === "per50" && <option value="per50">Per 50 guests (old)</option>}</select></Field>
               <Field label="Vendor"><select className="field" value={edit.s.vendorId} onChange={(e) => setS({ vendorId: e.target.value })}>{data.vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>
               <Field label="Visibility"><div className="flex h-12 items-center gap-5 text-sm">
                 <label className="inline-flex items-center gap-2"><input type="checkbox" checked={edit.s.active !== false} onChange={(e) => setS({ active: e.target.checked })} /> Live</label>
