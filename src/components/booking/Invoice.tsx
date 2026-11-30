@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Printer } from "lucide-react";
 import { demoBooking, localPaymentForBooking, type LocalPayment } from "@/lib/demo/store";
 import { getPaymentMethod } from "@/data/payments";
@@ -15,6 +15,24 @@ import { TAGLINE, Wordmark } from "../layout/Logo";
 
 /** Formal invoice, issued as soon as the customer pays (Pay Now) — pending or approved. Printable / savable as PDF from the browser. */
 export function Invoice({ bookingId }: { bookingId: string }) {
+  // Printing / "Save as PDF" always gives exactly one A4 page: just before printing, the sheet is laid out at
+  // the page's printable width and scaled down only as much as needed to fit the page height.
+  const sheet = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const PAGE_W = 733, PAGE_H = 1050; // A4 (210×297 mm) minus 8 mm margins, in CSS px — with a little slack
+    const fit = () => {
+      const el = sheet.current; if (!el) return;
+      el.style.zoom = ""; el.style.width = `${PAGE_W}px`; el.style.maxWidth = "none";
+      const z = Math.min(1, PAGE_H / el.scrollHeight);
+      el.style.width = `${PAGE_W / z}px`;
+      el.style.zoom = String(z);
+    };
+    const reset = () => { const el = sheet.current; if (el) { el.style.zoom = ""; el.style.width = ""; el.style.maxWidth = ""; } };
+    window.addEventListener("beforeprint", fit);
+    window.addEventListener("afterprint", reset);
+    return () => { window.removeEventListener("beforeprint", fit); window.removeEventListener("afterprint", reset); };
+  }, []);
+
   const { t, lang } = useLang();
   const data = useCatalog();
   const [state, setState] = useState<{ booking: Booking | null; payment: LocalPayment | null } | null>(null);
@@ -63,8 +81,8 @@ export function Invoice({ bookingId }: { bookingId: string }) {
         <button onClick={() => window.print()} className="inline-flex h-10 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand/90"><Printer className="h-4 w-4" /> {t("Print or save as PDF")}</button>
       </div>
 
-      <article className="mx-auto max-w-3xl overflow-hidden rounded-2xl bg-paper shadow-[0_30px_60px_-40px_rgb(8_20_48/.45)] print:max-w-none print:rounded-none print:shadow-none">
-        <header className="bg-[linear-gradient(120deg,#015fff,#00befe)] [-webkit-print-color-adjust:exact] [print-color-adjust:exact] px-6 py-7 text-paper sm:px-10">
+      <article ref={sheet} className="invoice-sheet mx-auto max-w-3xl overflow-hidden rounded-2xl bg-paper shadow-[0_30px_60px_-40px_rgb(8_20_48/.45)] print:max-w-none print:rounded-none print:shadow-none">
+        <header className="bg-[linear-gradient(120deg,#015fff,#00befe)] [-webkit-print-color-adjust:exact] [print-color-adjust:exact] px-6 py-7 print:py-5 text-paper sm:px-10">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
               {/* the brand mark itself, with no circle or backdrop behind it */}
@@ -83,7 +101,7 @@ export function Invoice({ bookingId }: { bookingId: string }) {
           </div>
         </header>
 
-        <div className="space-y-8 px-6 py-8 sm:px-10">
+        <div className="space-y-8 px-6 py-8 sm:px-10 print:space-y-5 print:py-5">
           <div className="grid gap-6 text-sm sm:grid-cols-3">
             <div>
               <p className="text-xs font-semibold tracking-wide text-muted uppercase">{t("Billed to")}</p>

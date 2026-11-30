@@ -282,3 +282,10 @@ html[data-header="hidden"] { --header-offset: 0px; }
 /* Floating motion: continuous leftward drift and a slow vertical float. */
 @keyframes gallery-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+/* Invoice: always one A4 page when printed or saved as PDF */
+@media print {
+  @page { size: A4; margin: 8mm; }
+  html, body { background: #fff !important; }
+  .invoice-sheet { break-inside: avoid; page-break-inside: avoid; }
+}

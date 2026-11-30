@@ -56,9 +56,7 @@ export function Footer() {
           </ul>
         </div>
       </div>
-      <div className="bg-paper py-7 text-ink">
-        <div className="container-x"><WeAccept /></div>
-      </div>
+      <div className="container-x border-t border-paper/10 py-7"><WeAccept onDark /></div>
       <div className="container-x flex flex-col gap-3 py-6 text-xs text-paper/50 sm:flex-row sm:items-center sm:justify-between">
         <p>© {new Date().getFullYear()} MUHURTO. {t("All rights reserved.")}</p>
         <div className="flex gap-5">

@@ -52,8 +52,8 @@ export function PayButton({ booking }: { booking: Booking }) {
       <PaymentMethodPicker value={chosen} onChange={setMethod} />
       {selected && (
         <div className="flex items-center gap-4 rounded-2xl border border-brand/40 bg-paper p-4">
-          <div className="grid h-14 w-20 shrink-0 place-items-center rounded-xl border border-line bg-paper px-2">
-            <PaymentLogo method={selected} size="lg" />
+          <div className="grid h-14 w-20 shrink-0 place-items-center rounded-xl border border-line bg-paper p-2">
+            <PaymentLogo method={selected} box="h-full w-full" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs text-muted">{t("Paying with")}</p>

@@ -49,7 +49,7 @@ export default function AdminPayments() {
                 {p.customerEmail && <a href={`mailto:${p.customerEmail}`} className="block text-xs text-muted">{p.customerEmail}</a>}
               </td>
               <td className="px-4 py-3 text-xs">
-                <div className="flex items-center gap-2">{m && <PaymentLogo method={m} size="sm" fallback="none" />}<span>{m?.name ?? (p.method || "—")}</span></div>
+                <div className="flex items-center gap-2">{m && <PaymentLogo method={m} fallback="none" box="h-6 w-14" />}<span>{m?.name ?? (p.method || "—")}</span></div>
                 {p.cardType && <span className="text-muted">{p.cardType}</span>}
               </td>
               <td className="px-4 py-3 font-semibold">{bdt(p.amount)}</td>

@@ -33,7 +33,7 @@ export function PaymentMethodPicker({ value, onChange }: { value: PaymentMethodI
                     className={cn("relative flex h-[74px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border bg-paper px-2 transition-colors", on ? "border-brand shadow-[0_10px_22px_-14px_rgb(1_95_255/.6)]" : "border-line hover:border-ink/30")}
                   >
                     <input type="radio" name="payment-method" className="sr-only" checked={on} onChange={() => onChange(m!.id)} />
-                    <PaymentLogo method={m!} size="sm" fallback="none" />
+                    <PaymentLogo method={m!} fallback="none" box="h-8 w-[88px] max-w-full" />
                     <span className="max-w-full truncate text-[0.68rem] font-semibold text-ink-soft">{lang === "bn" ? m!.nameBn : m!.name}</span>
                     {on && <span className="absolute right-1.5 top-1.5 grid h-4 w-4 place-items-center rounded-full bg-brand text-paper"><Check className="h-2.5 w-2.5" /></span>}
                   </motion.label>
