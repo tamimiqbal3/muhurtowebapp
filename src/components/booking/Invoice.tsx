@@ -59,6 +59,7 @@ export function Invoice({ bookingId }: { bookingId: string }) {
     <div className="min-h-dvh bg-[#eef2f8] px-3 py-6 print:bg-paper print:p-0 sm:px-6 sm:py-10">
       <div className="mx-auto mb-4 flex max-w-3xl flex-wrap items-center justify-between gap-2 print:hidden">
         <Link href={`/booking/${booking.id}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink"><ArrowLeft className="h-4 w-4" /> {t("Back to booking")}</Link>
+        <Link href="/dashboard/invoices" className="text-sm font-semibold text-brand hover:underline">{t("All my invoices")}</Link>
         <button onClick={() => window.print()} className="inline-flex h-10 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-paper hover:bg-brand/90"><Printer className="h-4 w-4" /> {t("Print or save as PDF")}</button>
       </div>
 
@@ -66,8 +67,6 @@ export function Invoice({ bookingId }: { bookingId: string }) {
         <header className="bg-[linear-gradient(120deg,#015fff,#00befe)] px-6 py-7 text-paper sm:px-10">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/muhurto-logo-384.png" alt="" className="h-16 w-16 rounded-full bg-paper p-1 sm:h-20 sm:w-20" />
               <div>
                 <p><Wordmark className="text-2xl sm:text-3xl" /></p>
                 <p className="text-sm text-paper/85">{TAGLINE.en} <span className="bn">· {TAGLINE.bn}</span></p>

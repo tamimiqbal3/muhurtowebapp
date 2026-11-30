@@ -44,9 +44,11 @@ export function EventLoader({ title, steps }: { title: string; steps?: string[] 
           </defs>
         </svg>
         {/* the mark in the middle */}
-        <div className="ev-core absolute left-1/2 top-1/2 grid h-[92px] w-[92px] -translate-x-1/2 -translate-y-1/2 place-items-center">
+        {/* fills the ring's inner circle (ring radius 70 − half the stroke, less a hair of breathing room);
+            the mark itself is transparent, so nothing shows behind it */}
+        <div className="ev-core absolute left-1/2 top-1/2 grid h-[128px] w-[128px] -translate-x-1/2 -translate-y-1/2 place-items-center bg-transparent">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/muhurto-logo-192.png" srcSet="/brand/muhurto-logo-192.png 1x, /brand/muhurto-logo-384.png 2x" alt="" className="h-[84px] w-[84px] object-contain" />
+          <img src="/brand/muhurto-logo-384.png" alt="" className="h-[128px] w-[128px] object-contain" />
         </div>
         {/* the four services, lit in turn */}
         {STEPS.map((s, i) => (

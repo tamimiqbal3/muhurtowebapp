@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, MapPin } from "lucide-react";
+import { ArrowUpRight, CalendarDays, FileText, MapPin } from "lucide-react";
 import type { Booking } from "@/lib/types";
 import { getCategory } from "@/data/categories";
 import { formatBDT, formatDate } from "@/lib/format";
@@ -12,34 +12,77 @@ import { ButtonLink } from "../ui/Button";
 import { cn } from "@/lib/utils";
 import { useAuth } from "../auth/AuthProvider";
 import { useLang } from "../i18n/LanguageProvider";
-import { demoBookings } from "@/lib/demo/store";
+import { demoBookings, localPayments } from "@/lib/demo/store";
 import { localizeCategory } from "@/data/i18n-data";
 import { cityName } from "@/data/i18n-data";
 
+export type InvoiceSummary = { bookingId: string; invoiceNo: string; issuedAt: string; amount: number; status: "paid" | "submitted" | "issued" };
+type MyData = { bookings: Booking[]; invoices: InvoiceSummary[] };
+
+// Shared, remembered copy of the customer's orders: every dashboard page shows it instantly
+// (no spinner when switching tabs), then quietly refreshes it in the background.
+const CACHE_KEY = "muhurto.myBookings.v1";
+let memo: { uid: string; data: MyData } | null = null;
+let inflight: Promise<MyData> | null = null;
+const listeners = new Set<(d: MyData) => void>();
+
+function readCache(uid: string): MyData | null {
+  if (memo?.uid === uid) return memo.data;
+  try {
+    const raw = sessionStorage.getItem(CACHE_KEY);
+    const v = raw ? JSON.parse(raw) as { uid: string; data: MyData } : null;
+    if (v?.uid === uid && Array.isArray(v.data?.bookings)) { memo = v; return v.data; }
+  } catch { /* storage unavailable */ }
+  return null;
+}
+
+/** Fetches the latest orders (one request at a time) and updates every screen showing them. */
+export function refreshMyBookings(uid: string): Promise<MyData> {
+  if (inflight) return inflight;
+  inflight = fetch("/api/bookings", { cache: "no-store" })
+    .then(async (r) => {
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error ?? "Could not load bookings.");
+      const data: MyData = { bookings: d.bookings ?? [], invoices: d.invoices ?? [] };
+      memo = { uid, data };
+      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(memo)); } catch { /* full or unavailable */ }
+      listeners.forEach((f) => f(data));
+      return data;
+    })
+    .finally(() => { inflight = null; });
+  return inflight;
+}
+
 export function useMyBookings() {
-  const [bookings, setBookings] = useState<Booking[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const { demo, user, loading } = useAuth();
+  const uid = user?.uid ?? "";
+  const [data, setData] = useState<MyData | null>(() => (typeof window !== "undefined" && uid ? readCache(uid) : null));
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (loading) return;
     if (demo) {
-      setBookings(user ? demoBookings(user.uid) : []);
+      const bookings = user ? demoBookings(user.uid) : [];
+      const ids = new Set(bookings.map((b) => b.id));
+      const invoices: InvoiceSummary[] = localPayments().filter((p) => ids.has(p.bookingId) && p.invoiceNo)
+        .map((p) => ({ bookingId: p.bookingId, invoiceNo: p.invoiceNo, issuedAt: p.issuedAt ?? p.paidAt, amount: p.amount, status: p.status === "paid" ? "paid" : p.status === "awaiting_collection" ? "submitted" : "issued" }));
+      setData({ bookings, invoices });
       return;
     }
-    fetch("/api/bookings", { cache: "no-store" })
-      .then(async (r) => {
-        const d = await r.json();
-        if (!r.ok) throw new Error(d.error ?? "Could not load bookings.");
-        setBookings(d.bookings);
-      })
-      .catch((e) => setError(e.message));
-  }, [demo, user, loading]);
-  return { bookings, error };
+    if (!uid) { setData({ bookings: [], invoices: [] }); return; }
+    const cached = readCache(uid);
+    if (cached) setData(cached);
+    const on = (d: MyData) => setData(d);
+    listeners.add(on);
+    refreshMyBookings(uid).catch((e) => { if (!readCache(uid)) setError(e.message); });
+    return () => { listeners.delete(on); };
+  }, [demo, user, uid, loading]);
+  return { bookings: data?.bookings ?? null, invoices: data?.invoices ?? null, error };
 }
 
 export function BookingsList({ filter = "all" }: { filter?: "all" | "upcoming" | "past" }) {
-  const { bookings, error } = useMyBookings();
+  const { bookings, invoices, error } = useMyBookings();
   const { t, lang } = useLang();
+  const invoiceFor = (id: string) => invoices?.find((i) => i.bookingId === id);
   const catName = (slug: string) => { const c = getCategory(slug); return c ? localizeCategory(c, lang).name : slug; };
   const [tab, setTab] = useState<"upcoming" | "past" | "all">(filter === "all" ? "upcoming" : filter);
   if (error) return <Notice tone="warning">{error}</Notice>;
@@ -86,10 +129,27 @@ export function BookingsList({ filter = "all" }: { filter?: "all" | "upcoming" |
                   <ArrowUpRight className="h-5 w-5 text-muted group-hover:text-sindoor" />
                 </div>
               </Link>
+              {invoiceFor(b.id) && <InvoiceRow inv={invoiceFor(b.id)!} />}
             </li>
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** The order's invoice — always reachable from the order, for as long as the order exists. */
+export function InvoiceRow({ inv }: { inv: InvoiceSummary }) {
+  const { t, lang } = useLang();
+  return (
+    <div className="mx-3 -mt-1 flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border border-t-0 border-line bg-sand/60 px-4 py-2.5 text-xs">
+      <span className="inline-flex items-center gap-1.5 text-ink-soft">
+        <FileText className="h-4 w-4 text-brand" />
+        <span className="font-semibold text-ink">{inv.invoiceNo || t("Invoice")}</span>
+        <span>· {formatDate(inv.issuedAt, undefined, lang)}</span>
+        <span className={cn("rounded-full px-2 py-0.5 font-semibold", inv.status === "paid" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")}>{t(inv.status === "paid" ? "Paid" : inv.status === "submitted" ? "Payment submitted" : "Issued")}</span>
+      </span>
+      <Link href={`/invoice/${inv.bookingId}`} className="font-semibold text-brand hover:underline">{t("View / download invoice")}</Link>
     </div>
   );
 }

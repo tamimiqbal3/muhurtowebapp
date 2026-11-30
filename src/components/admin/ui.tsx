@@ -7,6 +7,7 @@ import {
   BarChart3, CalendarRange, CreditCard, FileText, Layers, LayoutTemplate, LogOut, MapPin, Menu, Package, Star, Store, Users, Wallet, X, ExternalLink, Upload,
 } from "lucide-react";
 import { LogoMark, Wordmark } from "../layout/Logo";
+import { warmOps } from "./useLocal";
 import { LivePanel } from "./LivePanel";
 import { cn } from "@/lib/utils";
 import { getCatalogSnapshot, importLocalEdits, isCloudMode, localEditsBeforeFirebase, useCloudStatus } from "@/lib/store/catalog";
@@ -65,6 +66,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
+  useEffect(() => warmOps(), []);
   const active = (href: string) => (href === "/admin" ? path === "/admin" : path?.startsWith(href));
   async function logout() {
     await fetch("/api/admin-auth/logout", { method: "POST" });
@@ -73,7 +75,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   const nav = (
     <nav className="flex flex-col gap-1 p-3" aria-label="Admin">
       {NAV.map((n) => (
-        <Link key={n.href} href={n.href} className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition", active(n.href) ? "bg-brand text-paper" : "text-ink-soft hover:bg-sand hover:text-ink")}>
+        <Link key={n.href} href={n.href} prefetch className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition", active(n.href) ? "bg-brand text-paper" : "text-ink-soft hover:bg-sand hover:text-ink")}>
           <n.icon className="h-4 w-4 shrink-0" /> {n.label}
         </Link>
       ))}

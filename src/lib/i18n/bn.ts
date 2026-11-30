@@ -944,4 +944,12 @@ export const BN: Record<string, string> = {
   "Muhu Bee — event planning assistant": "মুহু বি — অনুষ্ঠান পরিকল্পনা সহকারী",
   "Open Muhu Bee, your event planning assistant": "মুহু বি খুলুন — আপনার অনুষ্ঠান পরিকল্পনা সহকারী",
   "Muhu Bee · Event planning assistant": "মুহু বি · অনুষ্ঠান পরিকল্পনা সহকারী",
+  "Invoices": "ইনভয়েস",
+  "Issued": "ইস্যু হয়েছে",
+  "Order": "অর্ডার",
+  "View / download invoice": "ইনভয়েস দেখুন / ডাউনলোড করুন",
+  "All my invoices": "আমার সব ইনভয়েস",
+  "No invoices yet": "এখনও কোনো ইনভয়েস নেই",
+  "An invoice is issued as soon as you place an order. Each order's invoice will appear here and stay available.": "অর্ডার দেওয়ার সঙ্গে সঙ্গেই ইনভয়েস ইস্যু হয়। প্রতিটি অর্ডারের ইনভয়েস এখানে দেখা যাবে এবং সবসময় থাকবে।",
+  "One invoice per order. Open any invoice to view it, print it or save it as a PDF.": "প্রতিটি অর্ডারের জন্য একটি ইনভয়েস। যেকোনো ইনভয়েস খুলে দেখুন, প্রিন্ট করুন বা PDF হিসেবে সংরক্ষণ করুন।",
 };

@@ -10,26 +10,46 @@ type Ops = { bookings: Booking[]; payments: LocalPayment[]; users: DemoUser[]; r
  * Bookings, payments and customers for the admin panel — from Firestore when Firebase is connected,
  * otherwise from this browser's local store. Refreshes when the tab regains focus.
  */
-export function useLocalOps() {
-  const [state, setState] = useState<Ops>({ bookings: [], payments: [], users: [], ready: false, cloud: false, error: null });
+// One shared copy for the whole admin panel: switching sections shows the data instantly,
+// and a background refresh keeps it current.
+let shared: Ops | null = null;
+let inflight: Promise<void> | null = null;
+const subs = new Set<(o: Ops) => void>();
+const publish = (o: Ops) => { shared = o; subs.forEach((f) => f(o)); };
 
-  const reload = useCallback(async () => {
+function fetchOps(): Promise<void> {
+  if (inflight) return inflight;
+  inflight = (async () => {
     try {
       const res = await fetch("/api/site/ops", { cache: "no-store", credentials: "same-origin" });
       const body = await res.json();
       if (res.ok && body.configured) {
-        setState({ bookings: body.bookings, payments: body.payments, users: body.users, ready: true, cloud: true, error: null });
+        publish({ bookings: body.bookings, payments: body.payments, users: body.users, ready: true, cloud: true, error: null });
         return;
       }
       if (res.ok && body.configured === false) {
-        setState({ bookings: demoBookings(), payments: localPayments(), users: localUsers(), ready: true, cloud: false, error: null });
+        publish({ bookings: demoBookings(), payments: localPayments(), users: localUsers(), ready: true, cloud: false, error: null });
         return;
       }
       throw new Error(body.error || "Could not load the latest data. Please try again.");
     } catch (e) {
-      setState((s) => ({ ...s, ready: true, error: (e as Error).message }));
+      const prev = shared ?? { bookings: [], payments: [], users: [], ready: false, cloud: false, error: null };
+      publish({ ...prev, ready: true, error: prev.ready && !prev.error ? null : (e as Error).message });
+    } finally {
+      inflight = null;
     }
-  }, []);
+  })();
+  return inflight;
+}
+
+/** Starts loading the admin data early (e.g. as soon as the panel frame appears). */
+export function warmOps() { if (!shared) void fetchOps(); }
+
+export function useLocalOps() {
+  const [state, setState] = useState<Ops>(() => shared ?? { bookings: [], payments: [], users: [], ready: false, cloud: false, error: null });
+
+  useEffect(() => { subs.add(setState); if (shared) setState(shared); return () => { subs.delete(setState); }; }, []);
+  const reload = useCallback(() => fetchOps(), []);
 
   useEffect(() => {
     void reload();

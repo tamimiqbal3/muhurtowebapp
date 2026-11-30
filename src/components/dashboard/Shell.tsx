@@ -26,7 +26,7 @@ export function Shell({ title, subtitle, links, children }: { title: string; sub
           {links.map((l) => {
             const active = l.href === pathname || (l.href !== links[0].href && pathname.startsWith(l.href));
             return (
-              <Link key={l.href} href={l.href} aria-current={active ? "page" : undefined} className={cn("inline-flex h-11 shrink-0 items-center gap-3 rounded-full px-4 text-sm font-medium transition lg:rounded-xl", active ? "bg-ink text-paper" : "text-ink-soft hover:bg-sand hover:text-ink")}>
+              <Link key={l.href} href={l.href} prefetch aria-current={active ? "page" : undefined} className={cn("inline-flex h-11 shrink-0 items-center gap-3 rounded-full px-4 text-sm font-medium transition lg:rounded-xl", active ? "bg-ink text-paper" : "text-ink-soft hover:bg-sand hover:text-ink")}>
                 {l.icon}
                 {l.label}
               </Link>

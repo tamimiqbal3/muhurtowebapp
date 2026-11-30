@@ -102,7 +102,7 @@ export function Navbar() {
           <ul className="hidden items-center xl:flex">
             {NAV_LINKS.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className={cn("relative block rounded-full px-3 py-2 text-[0.8rem] font-medium transition-colors", onLight ? "text-ink-soft hover:text-ink" : "text-paper/75 hover:text-paper", isActive(l.href) && (onLight ? "text-ink" : "text-paper"))}>
+                <Link href={l.href} prefetch className={cn("relative block rounded-full px-3 py-2 text-[0.8rem] font-medium transition-colors", onLight ? "text-ink-soft hover:text-ink" : "text-paper/75 hover:text-paper", isActive(l.href) && (onLight ? "text-ink" : "text-paper"))}>
                   {isActive(l.href) && <motion.span layoutId="nav-active" className={cn("absolute inset-0 -z-10 rounded-full", onLight ? "bg-ink/[0.06]" : "bg-paper/10")} transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
                   {t(l.label)}
                 </Link>
@@ -179,7 +179,7 @@ export function Navbar() {
                 {NAV_LINKS.map((l, i) => (
                   <li key={l.href} className="overflow-hidden border-b border-white/10">
                     <motion.div initial={{ y: "110%" }} animate={{ y: 0 }} exit={{ y: "110%" }} transition={{ duration: 0.7, delay: 0.15 + i * 0.045, ease: [0.22, 1, 0.36, 1] }}>
-                      <Link href={l.href} className={cn("flex items-baseline gap-4 py-3.5 font-display text-[2rem] leading-none transition-colors", isActive(l.href) ? "text-sky" : "text-paper hover:text-sky")}>
+                      <Link href={l.href} prefetch className={cn("flex items-baseline gap-4 py-3.5 font-display text-[2rem] leading-none transition-colors", isActive(l.href) ? "text-sky" : "text-paper hover:text-sky")}>
                         <span className="w-7 font-lcd text-[0.7rem] text-paper/40">{String(i + 1).padStart(2, "0")}</span>
                         {t(l.label)}
                       </Link>
@@ -233,7 +233,7 @@ function MobileDock({ isActive, count, onPlan, onMenu, menuOpen, signedIn }: { i
       </>
     );
     const cls = cn("relative isolate flex h-full flex-1 flex-col items-center justify-center transition-colors", it.active ? "text-paper" : "text-paper/55 active:text-paper");
-    return it.href ? <Link href={it.href} className={cls}>{inner}</Link> : <button type="button" onClick={it.onClick} className={cls}>{inner}</button>;
+    return it.href ? <Link href={it.href} prefetch className={cls}>{inner}</Link> : <button type="button" onClick={it.onClick} className={cls}>{inner}</button>;
   };
   return (
     <motion.nav

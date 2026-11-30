@@ -26,6 +26,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ["lucide-react", "motion"],
+    // Pages already opened or preloaded are reused for 5 minutes, so going back to a section is instant.
+    // (Live data on dashboard and admin pages is fetched by the page itself, so it is never stale.)
+    staleTimes: { dynamic: 300, static: 300 },
   },
   async headers() {
     return [

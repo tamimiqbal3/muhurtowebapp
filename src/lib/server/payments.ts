@@ -174,9 +174,12 @@ export async function invoicePaymentFor(bookingId: string): Promise<PaymentRecor
   const db = adminDb();
   const snap = await db.collection(COL.payments).where("bookingId", "==", bookingId).get();
   const all = snap.docs.map((d) => ({ ...(d.data() as PaymentRecord), id: d.id }));
-  const pick = all.find((p) => p.status === "paid") ?? all.find((p) => p.status === "awaiting_collection");
+  const issued = all.filter((p) => p.invoiceNo).sort((a, b) => (b.invoiceIssuedAt ?? b.createdAt).localeCompare(a.invoiceIssuedAt ?? a.createdAt));
+  const pick = all.find((p) => p.status === "paid") ?? all.find((p) => p.status === "awaiting_collection")
+    // Once issued, an invoice stays available for good — even if the order is later cancelled or the payment changes.
+    ?? issued[0];
   if (!pick) return null;
-  if (pick.invoiceNo && pick.support) return pick;
+  if (pick.invoiceNo && (pick.support || !["paid", "awaiting_collection"].includes(pick.status))) return pick;
   const settings = await readSettings();
   const pRef = db.collection(COL.payments).doc(pick.id);
   return db.runTransaction(async (tx) => {
