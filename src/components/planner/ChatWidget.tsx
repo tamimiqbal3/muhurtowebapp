@@ -91,7 +91,6 @@ export function ChatWidget() {
               </motion.span>
             )}
           </AnimatePresence>
-          {!open && <span aria-hidden className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-paper bg-emerald-400" />}
         </motion.button>
       </div>
     </>

@@ -46,7 +46,9 @@ export function PlannerChat({ onClose, onBooked }: { onClose?: () => void; onBoo
   const areas = data.locations.filter((l) => l.active);
   const [draft, setDraft] = useState<Draft>(initial);
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [typing, setTyping] = useState(false);
+  const [typing, setTyping] = useState(false); // Muhu Bee is composing or typing out a reply
+  const [dots, setDots] = useState(false); // "…" bubble while it thinks before each message
+  const run = useRef(0); // bumps on restart, so an old reply stops typing
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [lines, setLines] = useState<PlanLine[] | null>(null);
@@ -97,12 +99,40 @@ export function PlannerChat({ onClose, onBooked }: { onClose?: () => void; onBoo
     }
   }
 
+  /**
+   * Replies like a person typing: a short "…" pause, then each message appears letter by letter at a natural,
+   * slightly uneven pace (a little slower after commas and full stops), one message after another.
+   */
   function say(texts: string[]) {
+    const me = ++run.current;
+    const alive = () => run.current === me;
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const seg = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+    const chars = (x: string) => (seg ? Array.from(seg.segment(x), (g) => g.segment) : Array.from(x));
     setTyping(true);
-    setTimeout(() => {
-      setMsgs((m) => [...m, ...texts.filter(Boolean).map((x) => ({ id: nextId++, from: "bot" as const, text: x }))]);
-      setTyping(false);
-    }, 450);
+    void (async () => {
+      for (const full of texts.filter(Boolean)) {
+        if (!alive()) return;
+        setDots(true);
+        await wait(380 + Math.min(700, full.length * 6) + Math.random() * 250);
+        if (!alive()) return;
+        setDots(false);
+        const id = nextId++;
+        const parts = chars(full);
+        setMsgs((m) => [...m, { id, from: "bot" as const, text: "" }]);
+        // ~45–60 characters a second, so even long messages finish in a couple of seconds
+        const step = Math.max(1, Math.round(parts.length / 110));
+        for (let i = step; i < parts.length + step; i += step) {
+          if (!alive()) return;
+          const shown = parts.slice(0, Math.min(i, parts.length)).join("");
+          setMsgs((m) => m.map((x) => (x.id === id ? { ...x, text: shown } : x)));
+          const last = parts[Math.min(i, parts.length) - 1] ?? "";
+          await wait(/[.!?।]/.test(last) ? 170 : /[,;:—]/.test(last) ? 90 : 16 + Math.random() * 22);
+        }
+        await wait(160);
+      }
+      if (alive()) { setDots(false); setTyping(false); }
+    })();
   }
 
   useEffect(() => {
@@ -290,10 +320,10 @@ export function PlannerChat({ onClose, onBooked }: { onClose?: () => void; onBoo
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-paper">
       <div className="flex items-center gap-3 border-b border-line bg-[linear-gradient(120deg,#015fff,#00befe)] px-4 py-3 text-paper">
-        <span className="relative grid h-11 w-11 shrink-0 place-items-center"><BotAvatar className="h-11 w-11" /><span className="absolute right-0 bottom-0 h-3 w-3 rounded-full border-2 border-paper bg-emerald-400" /></span>
+        <span className="relative grid h-11 w-11 shrink-0 place-items-center"><BotAvatar className="h-11 w-11" />{typing && <span className="absolute right-0 bottom-0 h-3 w-3 animate-pulse rounded-full border-2 border-paper bg-emerald-400" />}</span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{t("Muhu Bee")}</p>
-          <p className="truncate text-xs text-paper/85">{t("Event planning assistant · online")}</p>
+          <p className="truncate text-xs text-paper/85">{typing ? t("typing…") : t("Event planning assistant")}</p>
         </div>
         <button onClick={restart} title={t("Start over")} aria-label={t("Start over")} className="grid h-9 w-9 place-items-center rounded-full bg-paper/15 hover:bg-paper/25"><RotateCcw className="h-4 w-4" /></button>
         {onClose && <button onClick={onClose} aria-label={t("Close")} className="grid h-9 w-9 place-items-center rounded-full bg-paper/15 hover:bg-paper/25"><X className="h-4 w-4" /></button>}
@@ -306,7 +336,7 @@ export function PlannerChat({ onClose, onBooked }: { onClose?: () => void; onBoo
             <p className={cn("max-w-[86%] rounded-2xl px-3.5 py-2 text-[0.9rem] leading-relaxed", m.from === "user" ? "rounded-br-md bg-brand text-paper" : "rounded-bl-md bg-paper text-ink shadow-[0_1px_0_rgb(0_0_0/.04)] ring-1 ring-line")}>{m.text}</p>
           </div>
         ))}
-        {typing && (
+        {dots && (
           <div className="flex items-end gap-2"><BotAvatar className="mb-0.5 h-8 w-8" /><span className="inline-flex gap-1 rounded-2xl rounded-bl-md bg-paper px-4 py-3 ring-1 ring-line">{[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${i * 120}ms` }} />)}</span></div>
         )}
 
