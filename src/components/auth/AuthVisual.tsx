@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
-import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { CalendarCheck2, FileText, ShieldCheck } from "lucide-react";
 
 /**
@@ -23,6 +23,8 @@ export function AuthVisual({ kicker, headline, cards, compact = false }: {
   kicker?: string; headline?: string; cards?: { title: string; detail: string }[]; compact?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const [landed, setLanded] = useState(false);
+  const calm = useReducedMotion();
   const mx = useMotionValue(0), my = useMotionValue(0);
   const sx = useSpring(mx, { stiffness: 55, damping: 16 }), sy = useSpring(my, { stiffness: 55, damping: 16 });
   const rotY = useTransform(sx, [-1, 1], [-9, 9]), rotX = useTransform(sy, [-1, 1], [7, -7]);
@@ -69,23 +71,49 @@ export function AuthVisual({ kicker, headline, cards, compact = false }: {
           ))}
           {!compact && (
             <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path className="auth-trail" d="M104 4 C 82 10, 92 30, 72 34 S 52 30, 54 44" fill="none" stroke="#f5c84b" strokeWidth=".35" strokeLinecap="round" strokeDasharray=".5 1.4" />
+              <defs>
+                <mask id="auth-trail-reveal" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+                  <path className="auth-trail-draw" d="M104 4 C 82 10, 92 30, 72 34 S 52 30, 54 44" fill="none" stroke="#fff" strokeWidth="3" pathLength={1} />
+                </mask>
+              </defs>
+              {/* the dotted path draws itself behind the bee as it flies in */}
+              <path className="auth-trail" mask="url(#auth-trail-reveal)" d="M104 4 C 82 10, 92 30, 72 34 S 52 30, 54 44" fill="none" stroke="#f5c84b" strokeWidth=".35" strokeLinecap="round" strokeDasharray=".5 1.4" />
             </svg>
           )}
         </div>
 
-        {/* the bee: halo behind, shadow below, flying in then hovering */}
+        {/* the bee: flies in from far away, then hovers — halo behind, shadow below */}
         <div className="absolute inset-0 grid place-items-center [transform-style:preserve-3d]">
-          <motion.div className={`relative ${beeW} [transform-style:preserve-3d]`} style={{ x: beeX, y: beeY, z: compact ? 30 : 60 }}
-            initial={{ opacity: 0, scale: 0.35, x: 120, y: -140, rotate: 14 }} animate={{ opacity: 1, scale: 1, x: 0, y: 0, rotate: 0 }}
-            transition={{ duration: 1.6, ease: [0.22, 1, 0.36, 1] }}>
-            <div aria-hidden className="absolute left-1/2 top-[44%] -z-10 aspect-square w-[118%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgb(245_179_1/.42)_0%,rgb(0_190_254/.16)_45%,transparent_70%)] blur-xl" />
-            <motion.div animate={{ y: [0, -14, 0], rotate: [-2.5, 2.5, -2.5] }} transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }} className="relative">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/mascot/mehu-bee-full.webp" alt="Muhu Bee" width={640} height={855} draggable={false}
-                className="relative block h-auto w-full select-none drop-shadow-[0_26px_30px_rgb(0_0_0/.45)]" />
+          {/* parallax with the pointer */}
+          <motion.div className={`relative ${beeW} [transform-style:preserve-3d]`} style={{ x: beeX, y: beeY, z: compact ? 30 : 60 }}>
+            {/* the flight: a speck in the upper right that swoops in along a curve, banking into the turns,
+                growing and coming into focus as it approaches, then braking with a little overshoot */}
+            <motion.div
+              initial={compact || calm ? { opacity: 0, scale: 0.6, y: 20 } : { opacity: 0, x: "70%", y: "-95%", scale: 0.12, rotate: 24, filter: "blur(4px)" }}
+              animate={compact || calm ? { opacity: 1, scale: 1, y: 0 } : {
+                opacity: [0, 1, 1, 1, 1, 1],
+                x: ["70%", "52%", "8%", "-14%", "3%", "0%"],
+                y: ["-95%", "-70%", "-42%", "-10%", "-4%", "0%"],
+                scale: [0.12, 0.26, 0.5, 0.82, 1.05, 1],
+                rotate: [24, 16, -14, -8, 4, 0],
+                filter: ["blur(4px)", "blur(3px)", "blur(1.5px)", "blur(.4px)", "blur(0px)", "blur(0px)"],
+              }}
+              transition={compact || calm ? { duration: 0.8, ease: [0.22, 1, 0.36, 1] } : { duration: 2.6, times: [0, 0.16, 0.45, 0.72, 0.88, 1], ease: "easeInOut" }}
+              onAnimationComplete={() => setLanded(true)}>
+              <div aria-hidden className={`absolute left-1/2 top-[44%] -z-10 aspect-square w-[118%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgb(245_179_1/.42)_0%,rgb(0_190_254/.16)_45%,transparent_70%)] blur-xl transition-opacity duration-700 ${landed ? "opacity-100" : "opacity-0"}`} />
+              {/* while flying: a fast wing-beat buzz; once landed: a calm hover */}
+              <motion.div className="relative"
+                animate={landed ? { y: [0, -14, 0], rotate: [-2.5, 2.5, -2.5] } : { y: [0, -4, 0, -3, 0], rotate: [0, 1.5, 0, -1.5, 0] }}
+                transition={landed ? { duration: 3.4, repeat: Infinity, ease: "easeInOut" } : { duration: 0.22, repeat: Infinity, ease: "linear" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/mascot/muhu-bee-fly.webp" alt="Muhu Bee" width={613} height={847} draggable={false}
+                  className="relative block h-auto w-full select-none drop-shadow-[0_26px_30px_rgb(0_0_0/.45)]" />
+              </motion.div>
+              <motion.div aria-hidden className="mx-auto mt-3 h-4 w-[55%] rounded-[50%] bg-black/40 blur-md"
+                initial={{ opacity: 0 }}
+                animate={landed ? { scaleX: [1, 0.82, 1], opacity: [0.55, 0.35, 0.55] } : { opacity: 0 }}
+                transition={landed ? { duration: 3.4, repeat: Infinity, ease: "easeInOut" } : { duration: 0.2 }} />
             </motion.div>
-            <motion.div aria-hidden className="mx-auto mt-3 h-4 w-[55%] rounded-[50%] bg-black/40 blur-md" animate={{ scaleX: [1, 0.82, 1], opacity: [0.55, 0.35, 0.55] }} transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }} />
           </motion.div>
         </div>
 
