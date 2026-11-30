@@ -8,7 +8,7 @@ export function LogoMark({ className }: { light?: boolean; className?: string })
   return (
     <span className={cn("relative inline-grid shrink-0 place-items-center", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/muhurto-logo-192.png" srcSet="/brand/muhurto-logo-192.png 1x, /brand/muhurto-logo-384.png 2x" alt="" width={96} height={96} className="h-full w-full object-contain" decoding="async" />
+      <img src="/brand/muhurto-mark-192.png" srcSet="/brand/muhurto-mark-192.png 1x, /brand/muhurto-mark-384.png 2x" alt="" width={96} height={96} className="h-full w-full object-contain" decoding="async" />
     </span>
   );
 }

@@ -48,7 +48,7 @@ export function EventLoader({ title, steps }: { title: string; steps?: string[] 
             the mark itself is transparent, so nothing shows behind it */}
         <div className="ev-core absolute left-1/2 top-1/2 grid h-[128px] w-[128px] -translate-x-1/2 -translate-y-1/2 place-items-center bg-transparent">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/muhurto-logo-384.png" alt="" className="h-[128px] w-[128px] object-contain" />
+          <img src="/brand/muhurto-mark-384.png" alt="" className="h-[128px] w-[128px] object-contain" />
         </div>
         {/* the four services, lit in turn */}
         {STEPS.map((s, i) => (

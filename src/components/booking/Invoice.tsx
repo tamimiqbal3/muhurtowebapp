@@ -64,9 +64,12 @@ export function Invoice({ bookingId }: { bookingId: string }) {
       </div>
 
       <article className="mx-auto max-w-3xl overflow-hidden rounded-2xl bg-paper shadow-[0_30px_60px_-40px_rgb(8_20_48/.45)] print:max-w-none print:rounded-none print:shadow-none">
-        <header className="bg-[linear-gradient(120deg,#015fff,#00befe)] px-6 py-7 text-paper sm:px-10">
+        <header className="bg-[linear-gradient(120deg,#015fff,#00befe)] [-webkit-print-color-adjust:exact] [print-color-adjust:exact] px-6 py-7 text-paper sm:px-10">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
+              {/* the brand mark itself, with no circle or backdrop behind it */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/muhurto-mark-384.png" alt="MUHURTO" className="h-16 w-16 shrink-0 object-contain sm:h-20 sm:w-20" />
               <div>
                 <p><Wordmark className="text-2xl sm:text-3xl" /></p>
                 <p className="text-sm text-paper/85">{TAGLINE.en} <span className="bn">· {TAGLINE.bn}</span></p>
