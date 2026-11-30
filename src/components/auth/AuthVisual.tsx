@@ -9,6 +9,16 @@ import { CalendarCheck2, FileText, ShieldCheck } from "lucide-react";
  * golden halo, the bee and three small status cards sit on separate depth layers, so the whole scene turns
  * with the pointer like a window into a room. The bee's wing beats on its own layer.
  */
+// fixed positions so the server and browser draw the same thing: [left %, size px, rise s, delay s]
+const POLLEN: [number, number, number, number][] = [
+  [6, 4, 14, 0], [14, 3, 11, 3], [22, 5, 17, 6], [31, 3, 12, 1.5], [39, 4, 15, 8], [47, 3, 10, 4], [55, 5, 18, 2],
+  [63, 3, 13, 7], [71, 4, 16, 0.5], [79, 3, 11, 5], [86, 5, 19, 9], [93, 3, 12, 2.5], [10, 3, 20, 11], [58, 4, 21, 12],
+];
+// event lights in the distance: [left %, top %, size px, delay s]
+const LIGHTS: [number, number, number, number][] = [
+  [12, 10, 10, 0], [28, 22, 6, 1.4], [70, 12, 8, 0.7], [86, 26, 12, 2.1], [18, 70, 8, 2.8], [80, 66, 6, 1.1], [52, 6, 6, 3.3], [92, 48, 8, 0.3],
+];
+
 export function AuthVisual({ kicker, headline, cards, compact = false }: {
   kicker?: string; headline?: string; cards?: { title: string; detail: string }[]; compact?: boolean;
 }) {
@@ -43,11 +53,26 @@ export function AuthVisual({ kicker, headline, cards, compact = false }: {
   return (
     <div ref={box} className={`relative h-full overflow-hidden [perspective:1300px] ${compact ? "" : "bg-[radial-gradient(120%_90%_at_50%_40%,#0f3d9e_0%,#0a2363_45%,#061334_100%)]"}`}>
       <motion.div className="absolute inset-0 [transform-style:preserve-3d]" style={{ rotateX: rotX, rotateY: rotY }}>
-        {/* far layer: honeycomb */}
+        {/* far layer: honeycomb drifting slowly, event lights twinkling */}
         {!compact && (
-          <motion.div aria-hidden className="absolute -inset-16 opacity-[.13]" style={{ x: backX, y: backY, z: -140,
-            backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0l28 16.2v32.4L28 64.8 0 48.6V16.2z M28 64.8l28 16.2v32.4' fill='none' stroke='%23f5c84b' stroke-width='1.2'/%3E%3C/svg%3E\")", backgroundSize: "56px 97px" }} />
+          <motion.div aria-hidden className="absolute -inset-16" style={{ x: backX, y: backY, z: -140 }}>
+            <div className="auth-comb absolute inset-0" />
+            {LIGHTS.map((l, i) => (
+              <span key={i} className="auth-light" style={{ left: `${l[0]}%`, top: `${l[1]}%`, width: l[2], height: l[2], animationDelay: `${l[3]}s` }} />
+            ))}
+          </motion.div>
         )}
+        {/* middle layer: golden pollen rising, and the dotted path Muhu Bee flew in on */}
+        <div aria-hidden className="absolute inset-0 overflow-hidden" style={{ transform: "translateZ(-40px)" }}>
+          {(compact ? POLLEN.slice(0, 8) : POLLEN).map((p, i) => (
+            <span key={i} className="auth-pollen" style={{ left: `${p[0]}%`, width: p[1], height: p[1], animationDuration: `${p[2]}s`, animationDelay: `${p[3]}s` }} />
+          ))}
+          {!compact && (
+            <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <path className="auth-trail" d="M104 4 C 82 10, 92 30, 72 34 S 52 30, 54 44" fill="none" stroke="#f5c84b" strokeWidth=".35" strokeLinecap="round" strokeDasharray=".5 1.4" />
+            </svg>
+          )}
+        </div>
 
         {/* the bee: halo behind, shadow below, flying in then hovering */}
         <div className="absolute inset-0 grid place-items-center [transform-style:preserve-3d]">
@@ -55,13 +80,10 @@ export function AuthVisual({ kicker, headline, cards, compact = false }: {
             initial={{ opacity: 0, scale: 0.35, x: 120, y: -140, rotate: 14 }} animate={{ opacity: 1, scale: 1, x: 0, y: 0, rotate: 0 }}
             transition={{ duration: 1.6, ease: [0.22, 1, 0.36, 1] }}>
             <div aria-hidden className="absolute left-1/2 top-[44%] -z-10 aspect-square w-[118%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgb(245_179_1/.42)_0%,rgb(0_190_254/.16)_45%,transparent_70%)] blur-xl" />
-            <motion.div animate={{ y: [0, -14, 0], rotate: [-2, 2, -2] }} transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }} className="relative">
-              {/* wing on its own layer, beating from its root */}
+            <motion.div animate={{ y: [0, -14, 0], rotate: [-2.5, 2.5, -2.5] }} transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }} className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <motion.img src="/mascot/mehu-bee-wing.webp" alt="" aria-hidden className="absolute inset-0 h-full w-full" style={{ transformOrigin: "31% 60%" }}
-                animate={{ rotate: [0, -9, 0, -6, 0] }} transition={{ duration: 0.5, repeat: Infinity, ease: "easeInOut" }} />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/mascot/mehu-bee-body.webp" alt="Muhu Bee" className="relative block h-auto w-full drop-shadow-[0_26px_30px_rgb(0_0_0/.45)]" />
+              <img src="/mascot/mehu-bee-full.webp" alt="Muhu Bee" width={640} height={855} draggable={false}
+                className="relative block h-auto w-full select-none drop-shadow-[0_26px_30px_rgb(0_0_0/.45)]" />
             </motion.div>
             <motion.div aria-hidden className="mx-auto mt-3 h-4 w-[55%] rounded-[50%] bg-black/40 blur-md" animate={{ scaleX: [1, 0.82, 1], opacity: [0.55, 0.35, 0.55] }} transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }} />
           </motion.div>

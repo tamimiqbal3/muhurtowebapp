@@ -323,3 +323,15 @@ html[data-header="hidden"] { --header-offset: 0px; }
 .auth-dark button[type="submit"]:hover:not(:disabled) { background: #0a52d9; }
 .auth-dark .border-ink\/20 { border-color: rgb(255 255 255 / .2); color: #fff; }
 .auth-dark .border-ink\/20:hover { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .35); color: #fff; }
+
+/* Sign-in scene background motion */
+.auth-comb { opacity: .13; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0l28 16.2v32.4L28 64.8 0 48.6V16.2z M28 64.8l28 16.2v32.4' fill='none' stroke='%23f5c84b' stroke-width='1.2'/%3E%3C/svg%3E"); background-size: 56px 97px; animation: auth-comb 40s linear infinite;
+  -webkit-mask-image: radial-gradient(70% 60% at 50% 45%, #000 30%, transparent 100%); mask-image: radial-gradient(70% 60% at 50% 45%, #000 30%, transparent 100%); }
+.auth-light { position: absolute; border-radius: 50%; background: radial-gradient(circle, #fff6d6 0%, #f5c84b 35%, transparent 70%); filter: blur(1px); animation: auth-light 4.8s ease-in-out infinite; }
+.auth-pollen { position: absolute; bottom: -12px; border-radius: 50%; background: #ffd95e; box-shadow: 0 0 10px 2px rgb(245 179 1 / .55); opacity: 0; animation-name: auth-pollen; animation-timing-function: linear; animation-iteration-count: infinite; }
+.auth-trail { stroke-dashoffset: 0; opacity: 0; animation: auth-trail 1.8s ease-out .2s forwards; }
+@keyframes auth-comb { to { background-position: 56px 97px; } }
+@keyframes auth-light { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+@keyframes auth-pollen { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: .9; } 50% { transform: translate(18px, -50vh); } 90% { opacity: .6; } 100% { transform: translate(-10px, -100vh); opacity: 0; } }
+@keyframes auth-trail { 0% { opacity: 0; } 30% { opacity: .75; } 100% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .auth-comb, .auth-light, .auth-pollen, .auth-trail { animation: none !important; } .auth-pollen { opacity: .5; } }
