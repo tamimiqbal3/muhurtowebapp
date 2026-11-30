@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page() {
   const { t } = await getT();
   return (
-    <AuthStage eyebrow={t("Welcome back to MUHURTO")} title={<>{t("Every moment,")}<br /><em>{t("beautifully planned.")}</em></>} sub={t("Sign in to see your bookings, invoices and event updates — Muhu Bee is keeping everything ready for you.")}>
+    <AuthStage eyebrow={t("Welcome back")} title={t("Sign in to your account")} sub={t("Use your email and password, or continue with Google.")}>
       <Suspense fallback={null}><LoginSwitch /></Suspense>
     </AuthStage>
   );

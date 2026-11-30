@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { motion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, FlaskConical } from "lucide-react";
@@ -57,14 +56,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <motion.div initial={{ opacity: 0, rotateX: -12, y: 30 }} animate={{ opacity: 1, rotateX: 0, y: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} style={{ transformPerspective: 1000 }} className="card w-full max-w-md p-8">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }} className="card w-full p-6 sm:p-8">
       <nav className="auth-tabs" aria-label={t("Sign in or create an account")}>
-        <Link href={`/login${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}`} className="auth-tab" aria-current={mode === "login" ? "page" : undefined} replace scroll={false}>{t("Log in")}</Link>
-        <Link href={`/register${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}`} className="auth-tab" aria-current={mode === "register" ? "page" : undefined} replace scroll={false}>{t("Create account")}</Link>
+        <a href={`/login${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}`} className="auth-tab" aria-current={mode === "login" ? "page" : undefined}>{t("Sign in")}</a>
+        <a href={`/register${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}`} className="auth-tab" aria-current={mode === "register" ? "page" : undefined}>{t("Create account")}</a>
       </nav>
-      <h2 className="text-4xl">{mode === "login" ? t("Good to see you again.") : t("Create your account")}</h2>
-      <p className="mt-1 text-sm text-ink-soft">{mode === "login" ? t("Sign in to see your bookings and event updates.") : t("Save plans, book services and follow your event.")}</p>
-      <form onSubmit={submit} className="mt-6 space-y-4">
+      <form onSubmit={submit} className="space-y-4">
         {mode === "register" && (
           <>
             <label className="block"><span className="label">{t("Full name")}</span><input className="field" required maxLength={100} autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
@@ -93,11 +90,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       <div className="mt-6 flex flex-wrap justify-between gap-2 text-sm">
         {mode === "login" ? (
           <>
-            <Link href={`/register?next=${encodeURIComponent(next)}`} className="font-semibold text-sindoor hover:underline">{t("Create an account")}</Link>
+            <a href={`/register?next=${encodeURIComponent(next)}`} className="font-semibold text-sindoor hover:underline">{t("Create an account")}</a>
             <button type="button" className="text-ink-soft hover:text-ink" onClick={async () => { setError(null); setInfo(null); if (!form.email) { setError(t("Enter your email above first.")); return; } try { await auth.resetPassword(form.email); setInfo(t("If an account exists, a reset link is on its way.")); } catch (e) { setError(t((e as Error).message)); } }}>{t("Forgot password?")}</button>
           </>
         ) : (
-          <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold text-sindoor hover:underline">{t("Already have an account? Sign in")}</Link>
+          <a href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold text-sindoor hover:underline">{t("Already have an account? Sign in")}</a>
         )}
       </div>
     </motion.div>

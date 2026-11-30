@@ -33,7 +33,7 @@ export function AdminLoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-line bg-paper p-7 shadow-[0_30px_60px_-40px_rgb(8_20_48/.5)]">
+    <form onSubmit={submit} className="card w-full p-6 sm:p-8">
       <div className="flex items-center gap-3">
         <LogoMark className="h-12 w-12" />
         <div>
