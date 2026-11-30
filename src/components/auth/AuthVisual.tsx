@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
-import { CalendarCheck2, FileText, ShieldCheck } from "lucide-react";
 
 /**
  * The sign-in scene: Muhu Bee hovering in real 3D depth on MUHURTO's night blue. The honeycomb backdrop, the
- * golden halo, the bee and three small status cards sit on separate depth layers, so the whole scene turns
+ * golden halo and the bee sit on separate depth layers, so the whole scene turns
  * with the pointer like a window into a room. The bee's wing beats on its own layer.
  */
 // fixed positions so the server and browser draw the same thing: [left %, size px, rise s, delay s]
@@ -19,9 +18,7 @@ const LIGHTS: [number, number, number, number][] = [
   [12, 10, 10, 0], [28, 22, 6, 1.4], [70, 12, 8, 0.7], [86, 26, 12, 2.1], [18, 70, 8, 2.8], [80, 66, 6, 1.1], [52, 6, 6, 3.3], [92, 48, 8, 0.3],
 ];
 
-export function AuthVisual({ kicker, headline, cards, compact = false }: {
-  kicker?: string; headline?: string; cards?: { title: string; detail: string }[]; compact?: boolean;
-}) {
+export function AuthVisual({ kicker, headline, compact = false }: { kicker?: string; headline?: string; compact?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [landed, setLanded] = useState(false);
   const calm = useReducedMotion();
@@ -44,13 +41,7 @@ export function AuthVisual({ kicker, headline, cards, compact = false }: {
     return () => window.removeEventListener("pointermove", move);
   }, [mx, my]);
 
-  const icons: ReactNode[] = [<CalendarCheck2 key="a" className="h-4 w-4" />, <FileText key="b" className="h-4 w-4" />, <ShieldCheck key="c" className="h-4 w-4" />];
-  const spots = [
-    { cls: "left-[7%] top-[16%]", z: 110, delay: 1.1, float: 6.5 },
-    { cls: "right-[6%] top-[30%]", z: 160, delay: 1.3, float: 7.5 },
-    { cls: "left-[10%] top-[52%]", z: 70, delay: 1.5, float: 8.5 },
-  ];
-  const beeW = compact ? "w-[132px]" : "w-[min(58%,360px)]";
+  const beeW = compact ? "w-[112px]" : "w-[min(46%,300px,40vh)]";
 
   return (
     <div ref={box} className={`relative h-full overflow-hidden [perspective:1300px] ${compact ? "" : "bg-[radial-gradient(120%_90%_at_50%_40%,#0f3d9e_0%,#0a2363_45%,#061334_100%)]"}`}>
@@ -73,17 +64,17 @@ export function AuthVisual({ kicker, headline, cards, compact = false }: {
             <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
               <defs>
                 <mask id="auth-trail-reveal" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
-                  <path className="auth-trail-draw" d="M104 4 C 82 10, 92 30, 72 34 S 52 30, 54 44" fill="none" stroke="#fff" strokeWidth="3" pathLength={1} />
+                  <path className="auth-trail-draw" d="M104 30 C 84 34, 94 50, 74 52 S 54 48, 54 60" fill="none" stroke="#fff" strokeWidth="3" pathLength={1} />
                 </mask>
               </defs>
               {/* the dotted path draws itself behind the bee as it flies in */}
-              <path className="auth-trail" mask="url(#auth-trail-reveal)" d="M104 4 C 82 10, 92 30, 72 34 S 52 30, 54 44" fill="none" stroke="#f5c84b" strokeWidth=".35" strokeLinecap="round" strokeDasharray=".5 1.4" />
+              <path className="auth-trail" mask="url(#auth-trail-reveal)" d="M104 30 C 84 34, 94 50, 74 52 S 54 48, 54 60" fill="none" stroke="#f5c84b" strokeWidth=".35" strokeLinecap="round" strokeDasharray=".5 1.4" />
             </svg>
           )}
         </div>
 
         {/* the bee: flies in from far away, then hovers — halo behind, shadow below */}
-        <div className="absolute inset-0 grid place-items-center [transform-style:preserve-3d]">
+        <div className={`absolute inset-x-0 bottom-0 grid place-items-center [transform-style:preserve-3d] ${compact ? "top-0" : "top-[30%] pb-[6%]"}`}>
           {/* parallax with the pointer */}
           <motion.div className={`relative ${beeW} [transform-style:preserve-3d]`} style={{ x: beeX, y: beeY, z: compact ? 30 : 60 }}>
             {/* the flight: a speck in the upper right that swoops in along a curve, banking into the turns,
@@ -117,21 +108,8 @@ export function AuthVisual({ kicker, headline, cards, compact = false }: {
           </motion.div>
         </div>
 
-        {/* near layer: status cards */}
-        {!compact && cards?.map((c, i) => (
-          <motion.div key={c.title} className={`absolute ${spots[i].cls}`} style={{ z: spots[i].z }}
-            initial={{ opacity: 0, y: 24, rotateX: -30 }} animate={{ opacity: 1, y: 0, rotateX: 0 }}
-            transition={{ duration: 0.9, delay: spots[i].delay, ease: [0.22, 1, 0.36, 1] }}>
-            <motion.div animate={{ y: [0, -7, 0] }} transition={{ duration: spots[i].float, repeat: Infinity, ease: "easeInOut" }}
-              className="flex items-center gap-3 rounded-2xl border border-white/12 bg-[#0b1d4a]/80 px-4 py-3 text-paper shadow-[0_24px_50px_-18px_rgb(0_0_0/.7)] backdrop-blur-md">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#f5b301]/15 text-[#f5c84b]">{icons[i]}</span>
-              <span className="leading-tight"><span className="block text-sm font-semibold">{c.title}</span><span className="block text-xs text-paper/65">{c.detail}</span></span>
-            </motion.div>
-          </motion.div>
-        ))}
-
         {!compact && headline && (
-          <motion.div className="absolute inset-x-12 bottom-11 text-paper" style={{ z: 40 }}
+          <motion.div className="absolute inset-x-12 top-12 z-10 text-paper" style={{ z: 140 }}
             initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 0.6, ease: [0.22, 1, 0.36, 1] }}>
             <p className="text-[0.7rem] font-semibold tracking-[0.22em] text-[#f5c84b] uppercase">{kicker}</p>
             <p className="mt-2 max-w-md font-display text-[2.1rem] leading-tight xl:text-[2.4rem]">{headline}</p>
