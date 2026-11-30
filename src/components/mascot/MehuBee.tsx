@@ -81,6 +81,20 @@ function tone(freq: number, dur: number, o: { type?: OscillatorType; at?: number
 }
 const giggleSound = (n = 5, base = 880) => { for (let i = 0; i < n; i++) tone(base - (i % 2) * 120 - i * 25, 0.07, { at: i * 0.11, type: "triangle", vol: 0.06 }); };
 const SOUND: Partial<Record<Reaction | "enter" | "yawn", () => void>> = {
+  flyIn: () => {
+    // Wing buzz approaching from far away: gets louder, brighter and a touch higher as it nears (doppler).
+    try {
+      audio = audio ?? new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+      const t = audio.currentTime, D = 2.7;
+      const osc = audio.createOscillator(), lfo = audio.createOscillator(), lg = audio.createGain(), f = audio.createBiquadFilter(), g = audio.createGain();
+      osc.type = "sawtooth"; osc.frequency.setValueAtTime(165, t); osc.frequency.exponentialRampToValueAtTime(215, t + D * 0.85); osc.frequency.exponentialRampToValueAtTime(190, t + D);
+      lfo.frequency.value = 38; lg.gain.value = 9; lfo.connect(lg).connect(osc.frequency); // wingbeat flutter
+      f.type = "lowpass"; f.frequency.setValueAtTime(380, t); f.frequency.exponentialRampToValueAtTime(2600, t + D * 0.9);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + D * 0.88); g.gain.exponentialRampToValueAtTime(0.0001, t + D + 0.35);
+      osc.connect(f).connect(g).connect(audio.destination);
+      osc.start(t); lfo.start(t); osc.stop(t + D + 0.4); lfo.stop(t + D + 0.4);
+    } catch { /* no audio */ }
+  },
   enter: () => { tone(440, 0.18, { to: 880 }); tone(660, 0.2, { at: 0.15, to: 1320 }); tone(990, 0.3, { at: 0.3, type: "triangle" }); },
   boop: () => tone(900, 0.12, { to: 1400, type: "triangle" }),
   eyePoke: () => tone(500, 0.25, { to: 300, type: "square", vol: 0.05 }),
@@ -160,6 +174,8 @@ function Stage({ onClose }: { onClose: () => void }) {
   const rig = useRef<BeeRig | null>(null);
   const [glFailed, setGlFailed] = useState(false);
   const [ready, setReady] = useState(false);
+  const [arrived, setArrived] = useState(false); // the fly-in has finished; everything else starts now
+  const intro = useAnimationControls();
   const [sleeping, setSleeping] = useState(false);
   const [bubble, setBubble] = useState<{ text: string; key: number } | null>(null);
   const [burst, setBurst] = useState<{ kind: Particle; text?: string; key: number } | null>(null);
@@ -209,20 +225,60 @@ function Stage({ onClose }: { onClose: () => void }) {
     return () => { alive.current = false; r?.stop(); rig.current = null; };
   }, []);
 
-  // Entrance: buzz in, land with a squash, look up and say hello.
+  // Entrance: Muhu Bee flies in from far away — a small speck high in the distance that swoops toward the
+  // screen along a curving path, banking into each turn and growing as it nears (with depth blur that clears
+  // as it comes into focus). It brakes, hovers, lands with a squash and only then does everything else start.
   useEffect(() => {
-    play("enter");
-    const steps = [
-      setTimeout(() => { set({ squash: -0.6, wide: 0.6, brow: 0.5 }); R()?.flick(4); }, 500),
-      setTimeout(() => { set({ squash: 0.8 }); }, 1250),
-      setTimeout(() => { set({ squash: 0, wide: 0, brow: 0.2, smile: 0.9, squint: 0.7, cheek: 0.5 }); if (R()) R()!.wingSpeed = 0.15; }, 1450),
-      setTimeout(() => {
-        set({ squint: 0, smile: 0.5, brow: 0, cheek: 0 });
-        setReady(true);
-        setBubble({ text: bn ? `হাই! আমি ${NAME.bn}। আমাকে ছুঁয়ে দেখো!` : `Hi! I'm ${NAME.en}. Tap me!`, key: Date.now() });
-      }, 1900),
-    ];
-    return () => steps.forEach(clearTimeout);
+    let off = false;
+    busy.current = true;
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    void (async () => {
+      for (let i = 0; i < 30 && !rig.current && !glFailed; i++) await wait(50); // the rig is usually ready already
+      if (off) return;
+      const reduce = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) {
+        await intro.start({ opacity: 1, x: "0vw", y: "0vh", scale: 1, rotate: 0, filter: "blur(0px)", transition: { duration: 0.45 } });
+      } else {
+        const r = R();
+        if (r) r.wingSpeed = 1;
+        play("flyIn");
+        const D = 2.7;
+        // the body pose follows the path: leaning/looking into each turn, eyes fixed ahead, then on the viewer
+        const poses: [number, Partial<Record<Param, number>>][] = [
+          [0, { lean: -10, headRot: -8, lookX: -0.7, lookY: 0.3, squash: -0.25, smile: 0.2 }],
+          [0.32, { lean: 9, headRot: 7, lookX: 0.5, lookY: 0.4, squash: -0.2 }],
+          [0.58, { lean: 6, headRot: 4, lookX: 0.2, lookY: 0.1, wide: 0.3 }],
+          [0.8, { lean: -4, headRot: -3, lookX: 0, lookY: 0, wide: 0.6, brow: 0.4, squash: -0.45 }], // braking
+        ];
+        const timers = poses.map(([at, p]) => setTimeout(() => !off && set(p), at * D * 1000));
+        await intro.start({
+          opacity: [0, 1, 1, 1, 1, 1],
+          x: ["34vw", "24vw", "-12vw", "-15vw", "3vw", "0vw"],
+          y: ["-34vh", "-28vh", "-14vh", "1vh", "-5vh", "0vh"],
+          scale: [0.035, 0.09, 0.26, 0.52, 0.94, 1],
+          rotate: [16, 12, -16, -9, 7, 0], // banking
+          filter: ["blur(3px)", "blur(2.4px)", "blur(1.4px)", "blur(0.5px)", "blur(0px)", "blur(0px)"],
+          transition: { duration: D, times: [0, 0.18, 0.46, 0.68, 0.88, 1], ease: ["easeIn", "easeInOut", "easeInOut", "easeInOut", "easeOut"] },
+        });
+        timers.forEach(clearTimeout);
+      }
+      if (off) return;
+      // touch-down: squash, settle, look up and smile
+      play("enter");
+      set({ squash: 0.8, lean: 0, headRot: 0, lookX: 0, lookY: 0, wide: 0 }); R()?.flick(6);
+      await wait(180);
+      set({ squash: 0, brow: 0.2, smile: 0.9, squint: 0.7, cheek: 0.5 });
+      if (R()) R()!.wingSpeed = 0.15;
+      setArrived(true);
+      await wait(420);
+      if (off) return;
+      set({ squint: 0, smile: 0.5, brow: 0, cheek: 0 });
+      busy.current = false;
+      lastActive.current = Date.now();
+      setReady(true);
+      setBubble({ text: bn ? `হাই! আমি ${NAME.bn}। আমাকে ছুঁয়ে দেখো!` : `Hi! I'm ${NAME.en}. Tap me!`, key: Date.now() });
+    })();
+    return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -577,7 +633,8 @@ function Stage({ onClose }: { onClose: () => void }) {
   return (
     <motion.div role="dialog" aria-modal="true" aria-label={name} className="fixed inset-0 z-[140] flex flex-col items-center justify-center overflow-hidden"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.35 } }} onPointerMove={onMove}>
-      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_45%,#123a8a_0%,#081634_55%,#040a1a_100%)]" />
+      <motion.div aria-hidden className="absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_45%,#123a8a_0%,#081634_55%,#040a1a_100%)]"
+        initial={{ scale: 1.12 }} animate={{ scale: 1 }} transition={{ duration: 3, ease: [0.25, 0.1, 0.25, 1] }} />
       <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.12]">
         <defs>
           <pattern id="hex" width="56" height="48.5" patternUnits="userSpaceOnUse" patternTransform="scale(1.2)"><path d="M14 0h28l14 24.25L42 48.5H14L0 24.25z" fill="none" stroke="#ffd23f" strokeWidth="1.2" /></pattern>
@@ -587,16 +644,16 @@ function Stage({ onClose }: { onClose: () => void }) {
         <rect width="100%" height="100%" fill="url(#hex)" mask="url(#hexmask)" />
       </svg>
       <motion.div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[46vmin] w-[46vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,#ffd23f_0%,rgb(255_170_0/.35)_35%,transparent_70%)]"
-        initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.25, 0.9], opacity: [0, 1, 0.5] }} transition={{ duration: 1.4, ease: "easeOut" }} />
-      {[0, 1, 2].map((i) => (
+        initial={{ scale: 0, opacity: 0 }} animate={arrived ? { scale: [0, 1.25, 0.9], opacity: [0, 1, 0.5] } : { scale: 0, opacity: 0 }} transition={{ duration: 1.4, ease: "easeOut" }} />
+      {arrived && [0, 1, 2].map((i) => (
         <motion.div key={i} aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[30vmin] w-[30vmin] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#ffd23f]"
-          initial={{ scale: 0.2, opacity: 0.9 }} animate={{ scale: 3, opacity: 0 }} transition={{ duration: 1.6, delay: 0.25 + i * 0.28, ease: "easeOut" }} />
+          initial={{ scale: 0.2, opacity: 0.9 }} animate={{ scale: 3, opacity: 0 }} transition={{ duration: 1.6, delay: i * 0.28, ease: "easeOut" }} />
       ))}
 
       <div className="absolute right-4 top-4 z-20 flex gap-2 sm:right-6 sm:top-6">
-        <button type="button" onClick={toggleMute} aria-label={muted ? (bn ? "শব্দ চালু" : "Sound on") : (bn ? "শব্দ বন্ধ" : "Sound off")} className="grid h-11 w-11 place-items-center rounded-full bg-paper/10 text-paper backdrop-blur hover:bg-paper/20">
+        <motion.button type="button" initial={{ opacity: 0, scale: 0.6 }} animate={arrived ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.6 }} onClick={toggleMute} aria-label={muted ? (bn ? "শব্দ চালু" : "Sound on") : (bn ? "শব্দ বন্ধ" : "Sound off")} className="grid h-11 w-11 place-items-center rounded-full bg-paper/10 text-paper backdrop-blur hover:bg-paper/20">
           {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-        </button>
+        </motion.button>
         <button type="button" onClick={onClose} autoFocus aria-label={bn ? "বন্ধ করুন" : "Close"} className="grid h-11 w-11 place-items-center rounded-full bg-paper/10 text-paper backdrop-blur hover:bg-paper/20"><X className="h-5 w-5" /></button>
       </div>
 
@@ -613,11 +670,10 @@ function Stage({ onClose }: { onClose: () => void }) {
       </div>
 
       {/* the bee */}
-      <motion.div className="relative z-[5] mt-4"
-        initial={{ opacity: 0, scale: 0.2, y: 240, rotate: -30, filter: "blur(14px)" }}
-        animate={{ opacity: 1, scale: 1, y: 0, rotate: 0, filter: "blur(0px)" }}
-        transition={{ type: "spring", stiffness: 70, damping: 11, mass: 1.1, delay: 0.3 }}>
-        <motion.div animate={sleeping ? { y: [0, 5, 0] } : { y: [0, -10, 0] }} transition={{ duration: sleeping ? 3.4 : 2.8, repeat: Infinity, ease: "easeInOut" }}>
+      <motion.div className="relative z-[5] mt-4 will-change-transform"
+        initial={{ opacity: 0, x: "34vw", y: "-34vh", scale: 0.035, rotate: 16, filter: "blur(3px)" }}
+        animate={intro}>
+        <motion.div animate={!arrived ? { y: [0, -14, 0, -9, 0] } : sleeping ? { y: [0, 5, 0] } : { y: [0, -10, 0] }} transition={{ duration: !arrived ? 0.9 : sleeping ? 3.4 : 2.8, repeat: Infinity, ease: "easeInOut" }}>
           <motion.div animate={move}>
             <button ref={artRef} type="button" aria-label={bn ? `${NAME.bn}-কে ছুঁয়ে দেখুন` : `Tap ${NAME.en}`}
               onPointerDown={onDown} onPointerUp={onUp} onPointerLeave={() => (drag.current = null)}
