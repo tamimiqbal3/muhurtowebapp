@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { LogOut } from "lucide-react";
+import { useAuth } from "../auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { useT } from "../i18n/LanguageProvider";
 
@@ -15,11 +17,27 @@ export interface ShellLink {
 export function Shell({ title, subtitle, links, children }: { title: string; subtitle?: string; links: ShellLink[]; children: ReactNode }) {
   const pathname = usePathname();
   const t = useT();
+  const { signOut } = useAuth();
+  const [leaving, setLeaving] = useState(false);
+  const logout = async () => {
+    if (leaving) return;
+    setLeaving(true);
+    try { sessionStorage.removeItem("muhurto.myBookings.v1"); } catch { /* storage unavailable */ }
+    await signOut();
+  };
+  const logoutBtn = (cls: string) => (
+    <button type="button" onClick={() => void logout()} disabled={leaving} className={cn("items-center gap-2 text-sm font-semibold text-danger transition hover:bg-danger/10 disabled:opacity-60", cls)}>
+      <LogOut className="h-4 w-4" /> {leaving ? t("Logging out…") : t("Log out")}
+    </button>
+  );
   return (
     <div className="container-x pt-24 lg:pt-28">
-      <div className="mb-8">
-        <p className="eyebrow">{subtitle}</p>
-        <h1 className="mt-1 text-4xl sm:text-5xl">{title}</h1>
+      <div className="mb-8 flex items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="eyebrow">{subtitle}</p>
+          <h1 className="mt-1 text-4xl sm:text-5xl">{title}</h1>
+        </div>
+        {logoutBtn("inline-flex h-10 shrink-0 rounded-full border border-danger/30 px-4 lg:hidden")}
       </div>
       <div className="grid gap-8 lg:grid-cols-[220px_1fr]">
         <nav aria-label={t("{area} navigation", { area: title })} className="scrollbar-none -mx-5 flex gap-2 overflow-x-auto px-5 lg:sticky lg:top-28 lg:mx-0 lg:flex-col lg:self-start lg:px-0">
@@ -32,6 +50,8 @@ export function Shell({ title, subtitle, links, children }: { title: string; sub
               </Link>
             );
           })}
+          <span className="my-2 hidden h-px bg-line lg:block" />
+          {logoutBtn("hidden h-11 rounded-xl px-4 lg:inline-flex")}
         </nav>
         <div className="min-w-0">{children}</div>
       </div>

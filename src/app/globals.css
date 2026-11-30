@@ -289,3 +289,84 @@ html[data-header="hidden"] { --header-offset: 0px; }
   html, body { background: #fff !important; }
   .invoice-sheet { break-inside: avoid; page-break-inside: avoid; }
 }
+
+/* ───────────── Sign in / sign up: glass night-sky stage with Muhu Bee ───────────── */
+.auth-glass {
+  --a-text: #f5f7ff; --a-muted: #9fb0cf; --a-line: rgb(255 255 255 / .14);
+  color: var(--a-text);
+  background:
+    radial-gradient(ellipse at 72% 18%, #1d4fb8 0%, transparent 36%),
+    radial-gradient(ellipse at 12% 88%, #0b3a8a 0%, transparent 38%),
+    radial-gradient(ellipse at 40% 50%, rgb(245 179 1 / .06) 0%, transparent 45%),
+    #060d22;
+}
+.auth-grain { position: absolute; inset: 0; pointer-events: none; opacity: .12; z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.28'/%3E%3C/svg%3E"); }
+.auth-layout { position: relative; z-index: 1; min-height: 100vh; display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; max-width: 1240px; margin: auto; padding: 104px 6vw 56px; gap: 5vw; }
+.auth-visual { height: min(640px, 78vh); position: relative; display: grid; place-items: center; perspective: 1100px; }
+.auth-orbital { position: absolute; width: min(40vw, 470px); aspect-ratio: 1; border: 1px solid rgb(140 200 255 / .22); border-radius: 50%; transform: rotateX(68deg) rotateZ(-22deg); animation: auth-orbit 24s linear infinite; box-shadow: 0 0 70px rgb(0 190 254 / .1); }
+.auth-orbital::before, .auth-orbital::after { content: ""; position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #d6f3ff; box-shadow: 0 0 20px 5px #00befe; top: 10%; left: 17%; }
+.auth-orbital::after { top: auto; left: auto; bottom: 9%; right: 18%; width: 5px; height: 5px; }
+.auth-orbital.two { width: min(34vw, 390px); transform: rotateX(72deg) rotateZ(50deg); animation: auth-orbit2 30s linear infinite; border-color: rgb(245 179 1 / .24); }
+.auth-orbital.two::before { background: #ffe7a3; box-shadow: 0 0 20px 5px #f5b301; left: 50%; top: -3%; }
+.auth-object { width: clamp(230px, 29vw, 350px); aspect-ratio: 1; position: relative; transform-style: preserve-3d; animation: auth-float 7s ease-in-out infinite; }
+.auth-object::before { content: ""; position: absolute; inset: 8%; border-radius: 39% 61% 58% 42% / 42% 43% 57% 58%;
+  background: linear-gradient(135deg, rgb(255 255 255 / .45), rgb(0 190 254 / .12) 30%, rgb(1 95 255 / .26) 62%, rgb(255 255 255 / .06));
+  border: 1px solid rgb(255 255 255 / .5);
+  box-shadow: inset 12px 12px 35px rgb(255 255 255 / .2), inset -18px -20px 45px rgb(1 95 255 / .22), 0 30px 90px rgb(1 95 255 / .28);
+  backdrop-filter: blur(8px); animation: auth-morph 12s ease-in-out infinite alternate; }
+.auth-object::after { content: ""; position: absolute; width: 62%; height: 16%; top: 16%; left: 10%; border-radius: 50%; transform: rotate(-35deg); background: linear-gradient(90deg, transparent, rgb(255 255 255 / .55), transparent); filter: blur(8px); z-index: 3; pointer-events: none; }
+.auth-core { position: absolute; inset: 24%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgb(255 236 170 / .9) 0, rgb(245 179 1 / .45) 18%, rgb(0 190 254 / .3) 42%, rgb(1 95 255 / .12) 62%, transparent 74%); filter: blur(6px); transform: translateZ(30px); }
+.auth-ribbon { position: absolute; width: 125%; height: 38%; left: -12%; top: 31%; border: 2px solid rgb(214 243 255 / .6); border-left-color: rgb(0 190 254 / .08); border-right-color: rgb(245 200 75 / .8); border-radius: 50%; transform: rotate(-28deg) rotateX(62deg); filter: drop-shadow(0 0 13px rgb(0 190 254 / .5)); animation: auth-ribbon 9s ease-in-out infinite; z-index: 2; }
+.auth-bee { position: absolute; left: 50%; top: 50%; width: 52%; height: auto; transform: translate(-50%, -52%) translateZ(60px); z-index: 1; filter: drop-shadow(0 14px 24px rgb(0 0 0 / .35)) drop-shadow(0 0 22px rgb(245 179 1 / .35)); animation: auth-bee 3.2s ease-in-out infinite; }
+.auth-spark { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #e6f7ff; box-shadow: 0 0 18px 5px #4fd2ff; animation: auth-twinkle 3.6s ease-in-out infinite; }
+.auth-spark.s1 { top: 22%; left: 17%; } .auth-spark.s2 { right: 14%; top: 34%; width: 3px; height: 3px; animation-delay: 1.2s; }
+.auth-spark.s3 { bottom: 19%; left: 27%; width: 4px; height: 4px; animation-delay: .6s; } .auth-spark.s4 { top: 14%; right: 30%; width: 4px; height: 4px; background: #fff2c4; box-shadow: 0 0 18px 5px #f5b301; animation-delay: 2s; }
+.auth-eyebrow { color: #a9c4ee; letter-spacing: .22em; text-transform: uppercase; font-size: 11px; font-weight: 600; margin-bottom: 18px; }
+.auth-title { font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif; font-size: clamp(38px, 4.4vw, 56px); letter-spacing: -.045em; line-height: 1.04; margin: 0 0 16px; font-weight: 600; color: #fff; }
+.auth-title em { font-style: normal; background: linear-gradient(100deg, #6fd8ff, #f5c84b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.auth-sub { color: var(--a-muted); line-height: 1.7; max-width: 400px; font-size: 14px; margin-bottom: 28px; }
+
+/* the form card and everything in it, re-themed as frosted glass */
+.auth-glass .card, .auth-glass form.bg-paper { width: min(100%, 440px); max-width: 440px; padding: 32px; border: 1px solid var(--a-line); border-radius: 24px; background: linear-gradient(145deg, rgb(255 255 255 / .1), rgb(255 255 255 / .035)); box-shadow: 0 24px 80px rgb(0 0 0 / .3), inset 0 1px rgb(255 255 255 / .12); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); color: var(--a-text); }
+.auth-glass .card h2, .auth-glass form h2 { font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif; font-size: 19px; font-weight: 600; color: #fff; letter-spacing: -.01em; }
+.auth-glass .label { color: #b9c8e2; }
+.auth-glass .field { color: #fff; border-radius: 11px; border-color: rgb(255 255 255 / .13); background: rgb(5 10 26 / .38); }
+.auth-glass .field::placeholder { color: #6a7a98; }
+.auth-glass .field:focus { border-color: rgb(111 196 255 / .8); box-shadow: 0 0 0 3px rgb(0 190 254 / .15); }
+.auth-glass .text-ink { color: #fff; }
+.auth-glass .text-ink-soft, .auth-glass .text-muted { color: var(--a-muted); }
+.auth-glass .text-sindoor { color: #7fd3ff; }
+.auth-glass .bg-line { background: var(--a-line); }
+.auth-glass .border-line { border-color: var(--a-line); }
+.auth-glass .hover\:text-ink:hover { color: #fff; }
+.auth-glass button[type="submit"] { border-radius: 11px; background: linear-gradient(110deg, #00befe, #015fff 58%, #3d5bff); color: #fff; box-shadow: 0 9px 28px rgb(1 95 255 / .35); transition: transform .2s, box-shadow .2s, filter .2s; }
+.auth-glass button[type="submit"]:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 13px 34px rgb(1 95 255 / .5); }
+.auth-glass .border-ink\/20 { border-color: rgb(255 255 255 / .18); border-radius: 11px; background: rgb(255 255 255 / .05); color: #fff; }
+.auth-glass .border-ink\/20:hover { background: rgb(255 255 255 / .12); border-color: rgb(255 255 255 / .3); color: #fff; }
+.auth-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--a-line); margin-bottom: 22px; }
+.auth-tab { color: #8494b3; padding: 0 0 13px; font-size: 14px; position: relative; transition: color .2s; }
+.auth-tab:hover { color: #dbe6ff; }
+.auth-tab[aria-current="page"] { color: #fff; }
+.auth-tab[aria-current="page"]::after { content: ""; position: absolute; height: 2px; bottom: -1px; left: 0; right: 0; background: linear-gradient(90deg, #00befe, #f5c84b); box-shadow: 0 0 12px #00befe; }
+.auth-role { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--a-line); background: rgb(255 255 255 / .05); margin-bottom: 18px; font-size: 13px; font-weight: 600; }
+.auth-role button { padding: 7px 18px; border-radius: 999px; color: #9fb0cf; transition: background .2s, color .2s; }
+.auth-role button[aria-selected="true"] { background: rgb(255 255 255 / .92); color: #06132f; }
+
+@keyframes auth-float { 0%, 100% { transform: translateY(0) rotateY(-12deg) rotateX(7deg); } 50% { transform: translateY(-22px) rotateY(12deg) rotateX(-5deg); } }
+@keyframes auth-morph { 0% { border-radius: 39% 61% 58% 42% / 42% 43% 57% 58%; } 100% { border-radius: 58% 42% 39% 61% / 55% 60% 40% 45%; } }
+@keyframes auth-orbit { to { transform: rotateX(68deg) rotateZ(338deg); } }
+@keyframes auth-orbit2 { to { transform: rotateX(72deg) rotateZ(-310deg); } }
+@keyframes auth-ribbon { 0%, 100% { transform: rotate(-28deg) rotateX(62deg) scale(1); } 50% { transform: rotate(-18deg) rotateX(54deg) scale(1.07); } }
+@keyframes auth-bee { 0%, 100% { transform: translate(-50%, -52%) translateZ(60px) rotate(-4deg); } 50% { transform: translate(-50%, -60%) translateZ(60px) rotate(4deg); } }
+@keyframes auth-twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.7); } }
+@media (max-width: 860px) {
+  .auth-layout { grid-template-columns: 1fr; padding: 92px 20px 40px; gap: 0; }
+  .auth-visual { height: 300px; }
+  .auth-orbital { width: 260px; } .auth-orbital.two { width: 210px; } .auth-object { width: 200px; }
+  .auth-title { font-size: 40px; } .auth-eyebrow { margin-bottom: 12px; } .auth-sub { margin-bottom: 22px; }
+  .auth-glass .card, .auth-glass form.bg-paper { padding: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-glass *, .auth-glass *::before, .auth-glass *::after { animation: none !important; transition: none !important; }
+}

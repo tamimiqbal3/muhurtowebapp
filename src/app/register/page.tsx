@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/auth/AuthForm";
-import { SafeImage } from "@/components/ui/SafeImage";
-import { IMG } from "@/data/images";
+import { AuthStage } from "@/components/auth/AuthStage";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,15 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page() {
   const { t } = await getT();
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden lg:block">
-        <SafeImage src={IMG.wLightChandelier.src} alt={IMG.wLightChandelier.alt} fill priority sizes="50vw" className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-transparent" />
-        <p className="absolute bottom-12 left-12 max-w-sm font-display text-4xl leading-tight text-paper">{t("Every moment deserves to be extraordinary.")}</p>
-      </div>
-      <div className="flex items-center justify-center px-5 pb-16 pt-24 lg:pt-28">
-        <Suspense fallback={null}><AuthForm mode="register" /></Suspense>
-      </div>
-    </div>
+    <AuthStage eyebrow={t("Start planning with MUHURTO")} title={<>{t("Every moment,")}<br /><em>{t("beautifully planned.")}</em></>} sub={t("Create your account to save plans, book services and follow every step of your event with Muhu Bee.")}>
+      <Suspense fallback={null}><AuthForm mode="register" /></Suspense>
+    </AuthStage>
   );
 }

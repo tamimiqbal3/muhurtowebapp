@@ -35,7 +35,14 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     setBusy(true);
     setError(null);
     try {
-      if (mode === "login") await auth.signIn(form.email, form.password);
+      if (mode === "login") {
+        // The team's admin account (…@muhurto.app) also works here, so it doesn't matter which tab was used.
+        if (/@muhurto\.app\s*$/i.test(form.email)) {
+          const r = await fetch("/api/admin-auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: form.email, password: form.password }) });
+          if (r.ok) { router.replace("/admin"); router.refresh(); return; }
+        }
+        await auth.signIn(form.email, form.password);
+      }
       else {
         if (form.name.trim().length < 2) throw new Error("Please enter your full name.");
         if (form.password.length < 8) throw new Error("Please choose a password with at least 8 characters.");
@@ -51,7 +58,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   return (
     <motion.div initial={{ opacity: 0, rotateX: -12, y: 30 }} animate={{ opacity: 1, rotateX: 0, y: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} style={{ transformPerspective: 1000 }} className="card w-full max-w-md p-8">
-      <h1 className="text-4xl">{mode === "login" ? t("Welcome back") : t("Create your account")}</h1>
+      <nav className="auth-tabs" aria-label={t("Sign in or create an account")}>
+        <Link href={`/login${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}`} className="auth-tab" aria-current={mode === "login" ? "page" : undefined} replace scroll={false}>{t("Log in")}</Link>
+        <Link href={`/register${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}`} className="auth-tab" aria-current={mode === "register" ? "page" : undefined} replace scroll={false}>{t("Create account")}</Link>
+      </nav>
+      <h2 className="text-4xl">{mode === "login" ? t("Good to see you again.") : t("Create your account")}</h2>
       <p className="mt-1 text-sm text-ink-soft">{mode === "login" ? t("Sign in to see your bookings and event updates.") : t("Save plans, book services and follow your event.")}</p>
       <form onSubmit={submit} className="mt-6 space-y-4">
         {mode === "register" && (

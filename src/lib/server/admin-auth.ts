@@ -33,8 +33,13 @@ export function checkCredentials(username: string, password: string): string | n
   const acc = account();
   const u = username.trim().toLowerCase();
   if (!same(u, acc.username)) return null;
-  const token = derive(u, password);
-  return same(sha(token), acc.verifier) ? token : null;
+  // Phone keyboards sometimes add a space after the password (autocomplete), so a version without
+  // surrounding spaces is accepted too.
+  for (const p of new Set([password, password.trim()])) {
+    const token = derive(u, p);
+    if (same(sha(token), acc.verifier)) return token;
+  }
+  return null;
 }
 
 export function isValidSession(token: string | undefined | null): boolean {
