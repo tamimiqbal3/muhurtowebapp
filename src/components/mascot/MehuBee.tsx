@@ -80,7 +80,7 @@ function tone(freq: number, dur: number, o: { type?: OscillatorType; at?: number
   }
 }
 const giggleSound = (n = 5, base = 880) => { for (let i = 0; i < n; i++) tone(base - (i % 2) * 120 - i * 25, 0.07, { at: i * 0.11, type: "triangle", vol: 0.06 }); };
-const SOUND: Partial<Record<Reaction | "enter" | "yawn", () => void>> = {
+const SOUND: Partial<Record<Reaction | "enter" | "yawn" | "flyIn", () => void>> = {
   flyIn: () => {
     // Wing buzz approaching from far away: gets louder, brighter and a touch higher as it nears (doppler).
     try {
