@@ -980,4 +980,7 @@ export const BN: Record<string, string> = {
   "Your details stay private": "আপনার তথ্য গোপন থাকে",
   "Privacy": "গোপনীয়তা",
   "Terms": "শর্তাবলি",
+  "Opening the admin panel…": "অ্যাডমিন প্যানেল খোলা হচ্ছে…",
+  "Taking you to your dashboard…": "আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে…",
+  "Account created": "অ্যাকাউন্ট তৈরি হয়েছে",
 };

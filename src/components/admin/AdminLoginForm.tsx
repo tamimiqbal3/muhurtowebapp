@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock } from "lucide-react";
-import { LogoMark, Wordmark } from "@/components/layout/Logo";
+import { AuthSubmit } from "../auth/AuthSubmit";
+import { announce } from "../auth/authPhase";
 
 /** Admin panel sign-in (shown at /login). After signing in the admin returns to the exact admin page they asked for. */
 export function AdminLoginForm() {
@@ -13,41 +14,39 @@ export function AdminLoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<"idle" | "busy" | "error" | "success">("idle");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    setPhase("busy");
+    announce({ phase: "busy" });
     try {
       const res = await fetch("/api/admin-auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "The username or password is incorrect.");
       const next = sp.get("next") ?? "";
-      // Same in-app navigation the admin sign-in always used (no full page reload).
-      router.replace(/^\/admin(\/[\w-]+)*$/.test(next) ? next : "/admin");
-      router.refresh();
+      setPhase("success");
+      announce({ phase: "success", title: "Welcome back", sub: "Opening the admin panel…" });
+      // Same in-app navigation the admin sign-in always used (no full page reload), after the welcome animation.
+      setTimeout(() => { router.replace(/^\/admin(\/[\w-]+)*$/.test(next) ? next : "/admin"); router.refresh(); }, 2400);
     } catch (err) {
       setError((err as Error).message);
+      setPhase("error");
+      announce({ phase: "error" });
+      setTimeout(() => setPhase((p) => (p === "error" ? "idle" : p)), 600);
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={submit} className="card w-full p-6 sm:p-8">
-      <div className="flex items-center gap-3">
-        <LogoMark className="h-12 w-12" />
-        <div>
-          <p><Wordmark className="text-base" /></p>
-          <p className="text-xs text-muted">Admin panel</p>
-        </div>
-      </div>
-      <h2 className="mt-6 font-sans text-xl font-semibold">Admin sign in</h2>
-      <label className="mt-5 block"><span className="label">Username</span><input className="field" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required /></label>
+    <form onSubmit={submit} className="auth-stagger w-full">
+      <p className="text-center text-xs font-semibold tracking-[0.16em] text-white/55 uppercase">Admin panel</p>
+      <label className="mt-4 block"><span className="label">Username</span><input className="field" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required /></label>
       <label className="mt-4 block"><span className="label">Password</span><input className="field" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
-      {error && <p className="mt-4 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">{error}</p>}
-      <button disabled={busy} className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-semibold text-paper hover:bg-brand/90 disabled:opacity-60">
-        <Lock className="h-4 w-4" /> {busy ? "Signing in…" : "Sign in"}
-      </button>
+      {error && <p className="mt-4 rounded-xl bg-danger/15 px-3 py-2 text-sm text-red-200" role="alert">{error}</p>}
+      <div className="mt-6"><AuthSubmit phase={phase} disabled={busy}><Lock className="h-4 w-4" /> Sign in</AuthSubmit></div>
     </form>
   );
 }

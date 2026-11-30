@@ -18,7 +18,7 @@ export function LoginSwitch() {
     router.replace(`/login${s ? `?${s}` : ""}`, { scroll: false });
   };
   return (
-    <div className="flex w-full flex-col items-start">
+    <div className="flex w-full flex-col items-center">
       <div role="tablist" className="auth-role">
         <button role="tab" aria-selected={!admin} onClick={() => go(false)}>{t("Customer")}</button>
         <button role="tab" aria-selected={admin} onClick={() => go(true)}>{t("Admin")}</button>
