@@ -42,7 +42,7 @@ export function AdminLoginForm() {
         </div>
       </div>
       <h2 className="mt-6 font-sans text-xl font-semibold">Admin sign in</h2>
-      <label className="mt-5 block"><span className="label">Username</span><input className="field" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" placeholder="admin@muhurto.app" value={username} onChange={(e) => setUsername(e.target.value)} required /></label>
+      <label className="mt-5 block"><span className="label">Username</span><input className="field" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required /></label>
       <label className="mt-4 block"><span className="label">Password</span><input className="field" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
       {error && <p className="mt-4 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">{error}</p>}
       <button disabled={busy} className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-semibold text-paper hover:bg-brand/90 disabled:opacity-60">

@@ -299,3 +299,27 @@ html[data-header="hidden"] { --header-offset: 0px; }
 .auth-role { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-paper); margin-bottom: 16px; font-size: 13px; font-weight: 600; }
 .auth-role button { padding: 6px 16px; border-radius: 8px; color: var(--color-ink-soft); transition: background .15s, color .15s; }
 .auth-role button[aria-selected="true"] { background: var(--color-ink); color: var(--color-paper); }
+
+/* Sign-in / sign-up on night blue: the form card and its fields in a calm, formal dark style */
+.auth-dark .card { background: #0c1f4f; border: 1px solid rgb(255 255 255 / .1); border-radius: 16px; box-shadow: 0 30px 60px -30px rgb(0 0 0 / .6); color: #f5f7ff; }
+.auth-dark .card h2 { color: #fff; }
+.auth-dark .label { color: #b8c5de; }
+.auth-dark .field { background: #08173d; border-color: rgb(255 255 255 / .14); color: #fff; }
+.auth-dark .field::placeholder { color: #6c7d9e; }
+.auth-dark .field:focus { border-color: #4d8dff; box-shadow: 0 0 0 3px rgb(1 95 255 / .25); }
+.auth-dark .text-ink { color: #fff; }
+.auth-dark .text-ink-soft, .auth-dark .text-muted { color: #9fb0cf; }
+.auth-dark .hover\:text-ink:hover { color: #fff; }
+.auth-dark .text-sindoor { color: #7cc4ff; }
+.auth-dark .bg-line { background: rgb(255 255 255 / .12); }
+.auth-dark .auth-tabs { border-color: rgb(255 255 255 / .12); }
+.auth-dark .auth-tab { color: #8597b8; }
+.auth-dark .auth-tab:hover, .auth-dark .auth-tab[aria-current="page"] { color: #fff; }
+.auth-dark .auth-tab[aria-current="page"]::after { background: #f5b301; }
+.auth-dark .auth-role { background: rgb(255 255 255 / .05); border-color: rgb(255 255 255 / .12); }
+.auth-dark .auth-role button { color: #9fb0cf; }
+.auth-dark .auth-role button[aria-selected="true"] { background: #fff; color: #061334; }
+.auth-dark button[type="submit"] { background: #015fff; color: #fff; box-shadow: none; }
+.auth-dark button[type="submit"]:hover:not(:disabled) { background: #0a52d9; }
+.auth-dark .border-ink\/20 { border-color: rgb(255 255 255 / .2); color: #fff; }
+.auth-dark .border-ink\/20:hover { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .35); color: #fff; }
